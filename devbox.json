@@ -1,35 +1,49 @@
 {
   "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.17.0/.schema/devbox.schema.json",
   "packages": {
-    "kdePackages.kirigami": {
-      "version":            "6.18.0",
-      "excluded_platforms": ["aarch64-darwin"]
-    },
-    "kdePackages.kiconthemes": {
-      "version":            "6.18.0",
-      "excluded_platforms": ["aarch64-darwin"]
-    },
-    "kdePackages.qqc2-desktop-style": {
-      "version":            "6.18.0",
-      "excluded_platforms": ["aarch64-darwin"]
-    },
+    "go": "1.27.3",
+    "jq": "1.8.2",
     "kdePackages.breeze-icons": {
-      "version":            "6.18.0",
-      "excluded_platforms": ["aarch64-darwin"]
-    },
-    "kdePackages.kcolorscheme": {
-      "version":            "6.18.0",
-      "excluded_platforms": ["aarch64-darwin"]
+      "version": "6.18.0",
+      "excluded_platforms": [
+        "aarch64-darwin"
+      ]
     },
     "kdePackages.frameworkintegration": {
-      "version":            "6.18.0",
-      "excluded_platforms": ["aarch64-darwin"]
+      "version": "6.18.0",
+      "excluded_platforms": [
+        "aarch64-darwin"
+      ]
     },
-    "go": "1.27.3"
+    "kdePackages.kcolorscheme": {
+      "version": "6.18.0",
+      "excluded_platforms": [
+        "aarch64-darwin"
+      ]
+    },
+    "kdePackages.kiconthemes": {
+      "version": "6.18.0",
+      "excluded_platforms": [
+        "aarch64-darwin"
+      ]
+    },
+    "kdePackages.kirigami": {
+      "version": "6.18.0",
+      "excluded_platforms": [
+        "aarch64-darwin"
+      ]
+    },
+    "kdePackages.qqc2-desktop-style": {
+      "version": "6.18.0",
+      "excluded_platforms": [
+        "aarch64-darwin"
+      ]
+    }
   },
   "shell": {
     "init_hook": [
-      ". \"${DEVBOX_PROJECT_ROOT}/scripts/kde-env.sh\""
+      ". \"${DEVBOX_PROJECT_ROOT}/scripts/kde-env.sh\"",
+      "jq -e '(.packages | keys_unsorted) == (.packages | keys)' devbox.json > /dev/null || { jq --indent 2 '.packages |= (to_entries | sort_by(.key) | from_entries)' devbox.json > devbox.json.tmp && mv devbox.json.tmp devbox.json && echo 'devbox.json: sorted packages' >&2; }"
     ],
     "scripts": {
       "test": [
