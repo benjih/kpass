@@ -171,7 +171,13 @@ Kirigami.ApplicationWindow {
             }
 
             onAddEntryRequested: {
-                showPassiveNotification(Tr.i18n("Add new entry dialog would open here"))
+                while (pageStack.depth > 1) {
+                    pageStack.pop()
+                }
+                pageStack.push(addEntryPageComponent.createObject(pageStack, {
+                    groups: databaseManager.groups,
+                    initialGroup: root.currentGroup
+                }))
             }
 
             onSaveDatabaseRequested: {
@@ -207,6 +213,28 @@ Kirigami.ApplicationWindow {
             }
 
             onGoBackRequested: {
+                pageStack.pop()
+            }
+        }
+    }
+
+    Component {
+        id: addEntryPageComponent
+        AddEntryPage {
+            onEntryCreated: function(group, title, username, password, url, notes) {
+                if (databaseManager.addEntry(group, title, username, password, url, notes)) {
+                    pageStack.pop()
+                    showPassiveNotification(Tr.i18n("Entry added in memory"))
+                } else {
+                    var error = databaseManager.lastError
+                    if (error === "") {
+                        error = Tr.i18n("Failed to add entry")
+                    }
+                    showPassiveNotification(Tr.i18n("Error: %1", error))
+                }
+            }
+
+            onCancelRequested: {
                 pageStack.pop()
             }
         }

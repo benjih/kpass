@@ -279,3 +279,91 @@ func TestUpdateEntryPasswordPersistsAcrossSaveAndReopen(t *testing.T) {
 	}
 }
 
+func TestAddEntryPersistsAcrossSaveAndReopen(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "test.kdbx")
+	masterPassword := "master-secret"
+
+	db := gokeepasslib.NewDatabase()
+	db.Credentials = gokeepasslib.NewPasswordCredentials(masterPassword)
+	subGroup := gokeepasslib.NewGroup()
+	subGroup.Name = "Work"
+	rootGroup := gokeepasslib.NewGroup()
+	rootGroup.Name = "Personal"
+	rootGroup.Groups = []gokeepasslib.Group{subGroup}
+	db.Content.Root.Groups = []gokeepasslib.Group{rootGroup}
+
+	if err := db.LockProtectedEntries(); err != nil {
+		t.Fatalf("LockProtectedEntries: %v", err)
+	}
+	f, err := os.Create(dbPath)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if err := gokeepasslib.NewEncoder(f).Encode(db); err != nil {
+		f.Close()
+		t.Fatalf("Encode: %v", err)
+	}
+	f.Close()
+
+	m := NewManager()
+	// Adding before open should fail.
+	if m.AddEntry("Work", "Slack", "bob", "pass", "", "") {
+		t.Fatalf("expected AddEntry to fail when no database is open")
+	}
+
+	if !m.Open(dbPath, masterPassword) {
+		t.Fatalf("Open failed: %s", m.LastError())
+	}
+
+	// Add into nested group "Work".
+	if !m.AddEntry("Work", "Slack", "bob@work.com", "s3cr3t-work!", "https://slack.com", "team chat") {
+		t.Fatalf("AddEntry into Work failed: %s", m.LastError())
+	}
+	// Add with "All Entries" should fall back to root group "Personal".
+	if !m.AddEntry("All Entries", "Home WiFi", "admin", "wifi-pass", "", "router") {
+		t.Fatalf("AddEntry into All Entries fallback failed: %s", m.LastError())
+	}
+
+	if len(m.Entries()) != 2 {
+		t.Fatalf("len(Entries) = %d, want 2", len(m.Entries()))
+	}
+
+	if err := m.Save(); err != nil {
+		t.Fatalf("Save failed: %v", err)
+	}
+
+	// Re-open and verify both entries persisted with protected passwords intact.
+	m2 := NewManager()
+	if !m2.Open(dbPath, masterPassword) {
+		t.Fatalf("second Open failed: %s", m2.LastError())
+	}
+	if len(m2.Entries()) != 2 {
+		t.Fatalf("len(Entries) after reopen = %d, want 2", len(m2.Entries()))
+	}
+
+	byTitle := map[string]Entry{}
+	for _, e := range m2.Entries() {
+		byTitle[e.Title] = e
+	}
+
+	slack, ok := byTitle["Slack"]
+	if !ok {
+		t.Fatalf("Slack entry not found after reopen")
+	}
+	if slack.Group != "Work" || slack.Username != "bob@work.com" || slack.Password != "s3cr3t-work!" || slack.URL != "https://slack.com" || slack.Notes != "team chat" {
+		t.Errorf("unexpected Slack entry: %+v", slack)
+	}
+	if slack.UUID == "" || slack.UUID == "00000000000000000000000000000000" {
+		t.Errorf("expected non-zero UUID, got %q", slack.UUID)
+	}
+
+	wifi, ok := byTitle["Home WiFi"]
+	if !ok {
+		t.Fatalf("Home WiFi entry not found after reopen")
+	}
+	if wifi.Group != "Personal" || wifi.Username != "admin" || wifi.Password != "wifi-pass" || wifi.Notes != "router" {
+		t.Errorf("unexpected Home WiFi entry: %+v", wifi)
+	}
+}
+

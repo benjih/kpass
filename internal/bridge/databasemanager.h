@@ -51,6 +51,11 @@ public:
     // groups returns the cached group list (see Q_PROPERTY above).
     Q_INVOKABLE QStringList groups() const;
 
+    // addEntry creates a new entry in group (or the root group if empty) in
+    // the in-memory database. Call saveDatabase() afterward to persist to disk.
+    Q_INVOKABLE bool addEntry(const QString &group, const QString &title, const QString &username,
+                              const QString &password, const QString &url, const QString &notes);
+
     // deleteEntry removes the entry at index from the in-memory database.
     // Call saveDatabase() afterward to persist the change to disk.
     Q_INVOKABLE void deleteEntry(int index);

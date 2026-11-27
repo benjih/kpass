@@ -123,6 +123,20 @@ func goGetLastError() *C.char {
 	return C.CString(manager.LastError())
 }
 
+// goAddEntry creates a new entry in group (or the root group if empty) in the
+// in-memory database. Returns 1 on success, 0 on failure.
+//
+//export goAddEntry
+func goAddEntry(group, title, username, password, url, notes *C.char) C.int {
+	mu.Lock()
+	defer mu.Unlock()
+	if manager.AddEntry(C.GoString(group), C.GoString(title), C.GoString(username),
+		C.GoString(password), C.GoString(url), C.GoString(notes)) {
+		return 1
+	}
+	return 0
+}
+
 // goDeleteEntry removes the entry at index from the in-memory database.
 // Returns 1 on success, 0 if the index is out of range.
 //

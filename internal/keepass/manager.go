@@ -142,6 +142,71 @@ func (m *Manager) Save() error {
 	return nil
 }
 
+func (m *Manager) AddEntry(group, title, username, password, url, notes string) bool {
+	if m.db == nil {
+		m.lastError = "no database open"
+		return false
+	}
+	if m.db.Content == nil {
+		m.db.Content = gokeepasslib.NewContent()
+	}
+	if m.db.Content.Root == nil {
+		m.db.Content.Root = gokeepasslib.NewRootData()
+	}
+
+	var targetGroup *gokeepasslib.Group
+	if group != "" && group != "All Entries" {
+		targetGroup = m.findGroupByName(group)
+	}
+	if targetGroup == nil {
+		if len(m.db.Content.Root.Groups) == 0 {
+			rootGroup := gokeepasslib.NewGroup()
+			rootGroup.Name = "Root"
+			m.db.Content.Root.Groups = append(m.db.Content.Root.Groups, rootGroup)
+		}
+		targetGroup = &m.db.Content.Root.Groups[0]
+	}
+
+	entry := gokeepasslib.NewEntry()
+	entry.Values = []gokeepasslib.ValueData{
+		{Key: "Title", Value: gokeepasslib.V{Content: title}},
+		{Key: "UserName", Value: gokeepasslib.V{Content: username}},
+		{Key: "Password", Value: gokeepasslib.V{Content: password, Protected: wrappers.NewBoolWrapper(true)}},
+		{Key: "URL", Value: gokeepasslib.V{Content: url}},
+		{Key: "Notes", Value: gokeepasslib.V{Content: notes}},
+	}
+
+	targetGroup.Entries = append(targetGroup.Entries, entry)
+	m.rebuildIndex()
+	m.isModified = true
+	m.lastError = ""
+	return true
+}
+
+func (m *Manager) findGroupByName(name string) *gokeepasslib.Group {
+	for i := range m.db.Content.Root.Groups {
+		if g := findGroupInTree(name, &m.db.Content.Root.Groups[i]); g != nil {
+			return g
+		}
+	}
+	return nil
+}
+
+func findGroupInTree(name string, group *gokeepasslib.Group) *gokeepasslib.Group {
+	if group == nil {
+		return nil
+	}
+	if group.Name == name {
+		return group
+	}
+	for i := range group.Groups {
+		if g := findGroupInTree(name, &group.Groups[i]); g != nil {
+			return g
+		}
+	}
+	return nil
+}
+
 func (m *Manager) DeleteEntry(index int) bool {
 	if m.db == nil || index < 0 || index >= len(m.entries) {
 		return false

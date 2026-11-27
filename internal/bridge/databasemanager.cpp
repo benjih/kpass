@@ -13,6 +13,8 @@ void goCloseDatabase();
 char *goGetEntriesJSON();
 char *goGetGroupsJSON();
 char *goGetLastError();
+int goAddEntry(const char *group, const char *title, const char *username, const char *password,
+               const char *url, const char *notes);
 int goDeleteEntry(int index);
 int goUpdateEntry(int index, const char *title, const char *username, const char *password,
                   const char *url, const char *notes);
@@ -132,6 +134,16 @@ QVariantList DatabaseManager::entries() const
 QStringList DatabaseManager::groups() const
 {
     return m_groups;
+}
+
+bool DatabaseManager::addEntry(const QString &group, const QString &title, const QString &username,
+                               const QString &password, const QString &url, const QString &notes)
+{
+    const bool ok = goAddEntry(group.toUtf8().constData(), title.toUtf8().constData(),
+                               username.toUtf8().constData(), password.toUtf8().constData(),
+                               url.toUtf8().constData(), notes.toUtf8().constData()) != 0;
+    refreshFromGo();
+    return ok;
 }
 
 void DatabaseManager::deleteEntry(int index)
