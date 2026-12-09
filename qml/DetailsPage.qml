@@ -26,6 +26,14 @@ Kirigami.ScrollablePage {
     property var entryAttachments: []
     property bool isEditing: false
 
+    function isHttpUrl(urlStr) {
+        if (!urlStr) {
+            return false
+        }
+        var trimmed = urlStr.trim().toLowerCase()
+        return trimmed.indexOf("http://") === 0 || trimmed.indexOf("https://") === 0
+    }
+
     property string _pendingDownload: ""
 
     signal entryUpdated(int entryIdx, string newTitle, string newUsername, string newPassword, string newUrl, string newNotes)
@@ -134,8 +142,11 @@ Kirigami.ScrollablePage {
 
             Controls.ToolButton {
                 icon.name: "edit-copy"
+                enabled: usernameField.text !== ""
+                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.text: Tr.i18n("Copy Username")
                 onClicked: {
-                    databaseManager.copyToClipboard(entryUsername)
+                    databaseManager.copyToClipboard(usernameField.text)
                     showPassiveNotification(Tr.i18n("Username copied"))
                 }
             }
@@ -156,8 +167,11 @@ Kirigami.ScrollablePage {
 
             Controls.ToolButton {
                 icon.name: "edit-copy"
+                enabled: passwordFieldInDetails.text !== ""
+                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.text: Tr.i18n("Copy Password")
                 onClicked: {
-                    databaseManager.copyToClipboard(entryPassword)
+                    databaseManager.copyToClipboard(passwordFieldInDetails.text)
                     showPassiveNotification(Tr.i18n("Password copied"))
                 }
             }
@@ -165,17 +179,44 @@ Kirigami.ScrollablePage {
             Controls.ToolButton {
                 icon.name: passwordFieldInDetails.echoMode === TextInput.Password ? "password-show-on" : "password-hide-on"
                 checkable: true
+                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.text: checked ? Tr.i18n("Hide Password") : Tr.i18n("Show Password")
                 onCheckedChanged: passwordFieldInDetails.echoMode = checked ? TextInput.Normal : TextInput.Password
             }
         }
 
-        Controls.TextField {
-            id: urlField
+        RowLayout {
             KirigamiLayouts.FormData.label: Tr.i18n("URL:")
-            text: entryUrl
-            placeholderText: "https://example.com"
-            readOnly: !detailsPage.isEditing
             Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            Controls.TextField {
+                id: urlField
+                text: entryUrl
+                placeholderText: "https://example.com"
+                readOnly: !detailsPage.isEditing
+                Layout.fillWidth: true
+                Component.onCompleted: cursorPosition = 0
+            }
+
+            Controls.ToolButton {
+                icon.name: "edit-copy"
+                visible: urlField.text.trim() !== ""
+                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.text: Tr.i18n("Copy URL")
+                onClicked: {
+                    databaseManager.copyToClipboard(urlField.text.trim())
+                    showPassiveNotification(Tr.i18n("URL copied"))
+                }
+            }
+
+            Controls.ToolButton {
+                icon.name: "globe"
+                visible: detailsPage.isHttpUrl(urlField.text)
+                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.text: Tr.i18n("Open in Browser")
+                onClicked: Qt.openUrlExternally(urlField.text.trim())
+            }
         }
 
         KirigamiPrimitives.Separator {
@@ -195,6 +236,8 @@ Kirigami.ScrollablePage {
                 Controls.ToolButton {
                     icon.name: "download"
                     visible: !detailsPage.isEditing
+                    Controls.ToolTip.visible: hovered
+                    Controls.ToolTip.text: Tr.i18n("Download Attachment")
                     onClicked: {
                         detailsPage._pendingDownload = modelData
                         saveAttachmentDialog.open()
@@ -204,6 +247,8 @@ Kirigami.ScrollablePage {
                 Controls.ToolButton {
                     icon.name: "edit-delete"
                     visible: detailsPage.isEditing
+                    Controls.ToolTip.visible: hovered
+                    Controls.ToolTip.text: Tr.i18n("Remove Attachment")
                     onClicked: {
                         databaseManager.deleteAttachment(detailsPage.entryIndex, modelData)
                         showPassiveNotification(Tr.i18n("Attachment removed"))

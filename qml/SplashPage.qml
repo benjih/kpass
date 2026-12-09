@@ -145,7 +145,10 @@ Kirigami.Page {
 
         property string databaseUrl: ""
 
-        onOpened: passwordField.forceActiveFocus()
+        onOpened: {
+            showPasswordBtn.checked = false
+            passwordField.forceActiveFocus()
+        }
 
         onAccepted: {
             splashPage.databaseUnlocked(databaseUrl, passwordField.text)
@@ -164,12 +167,25 @@ Kirigami.Page {
                 font.bold: true
             }
 
-            Controls.TextField {
-                id: passwordField
-                echoMode: TextInput.Password
+            RowLayout {
                 Layout.fillWidth: true
-                placeholderText: Tr.i18n("Password")
-                onAccepted: passwordDialog.accept()
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.TextField {
+                    id: passwordField
+                    echoMode: showPasswordBtn.checked ? TextInput.Normal : TextInput.Password
+                    Layout.fillWidth: true
+                    placeholderText: Tr.i18n("Password")
+                    onAccepted: passwordDialog.accept()
+                }
+
+                Controls.ToolButton {
+                    id: showPasswordBtn
+                    icon.name: checked ? "password-hide-on" : "password-show-on"
+                    checkable: true
+                    Controls.ToolTip.visible: hovered
+                    Controls.ToolTip.text: checked ? Tr.i18n("Hide Password") : Tr.i18n("Show Password")
+                }
             }
         }
     }

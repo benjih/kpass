@@ -15,6 +15,7 @@ Kirigami.ApplicationWindow {
 
     property string currentGroup: ""
     property bool databaseOpen: false
+    property int activeEntryIndex: -1
 
     Settings {
         id: settings
@@ -67,20 +68,30 @@ Kirigami.ApplicationWindow {
             }
             actionObjects = []
 
+            var counts = {}
+            var allEntries = databaseManager.entries || []
+            for (var e = 0; e < allEntries.length; ++e) {
+                var g = allEntries[e]["group"] || ""
+                counts[g] = (counts[g] || 0) + 1
+            }
+
             var newActions = []
 
             var allAction = actionComponent.createObject(drawer, {
-                "text": Tr.i18n("All Entries"),
-                "groupName": "All Entries"
+                "text": Tr.i18n("All Entries (%1)", allEntries.length),
+                "groupName": "All Entries",
+                "actionIcon": "view-list-text"
             })
             newActions.push(allAction)
             actionObjects.push(allAction)
 
             for (var i = 0; i < databaseManager.groups.length; ++i) {
                 var groupName = databaseManager.groups[i]
+                var groupCount = counts[groupName] || 0
                 var action = actionComponent.createObject(drawer, {
-                    "text": groupName,
-                    "groupName": groupName
+                    "text": Tr.i18n("%1 (%2)", groupName, groupCount),
+                    "groupName": groupName,
+                    "actionIcon": "folder"
                 })
                 newActions.push(action)
                 actionObjects.push(action)
@@ -110,6 +121,11 @@ Kirigami.ApplicationWindow {
                     drawer.updateActions()
                 }
             }
+            function onEntriesChanged() {
+                if (root.databaseOpen) {
+                    drawer.updateActions()
+                }
+            }
         }
     }
 
@@ -117,13 +133,16 @@ Kirigami.ApplicationWindow {
         id: actionComponent
         Kirigami.Action {
             property string groupName
+            property string actionIcon: "folder"
             text: groupName
-            icon.name: "folder"
+            icon.name: actionIcon
             checkable: true
-            checked: root.currentGroup === text
-            onTriggered: root.currentGroup = text
+            checked: root.currentGroup === groupName
+            onTriggered: root.currentGroup = groupName
         }
     }
+
+    pageStack.defaultColumnWidth: Kirigami.Units.gridUnit * 24
 
     pageStack.initialPage: splashPageComponent.createObject(pageStack, {
         initialFilePath: initialFilePath
@@ -156,8 +175,13 @@ Kirigami.ApplicationWindow {
             currentGroup: root.currentGroup
             entries: databaseManager.entries
             hostFilter: initialFillHost
+            selectedOriginalIndex: pageStack.depth > 1 ? root.activeEntryIndex : -1
 
             onEntrySelected: function(index, entryData) {
+                while (pageStack.depth > 1) {
+                    pageStack.pop()
+                }
+                root.activeEntryIndex = index
                 pageStack.push(detailsPageComponent.createObject(pageStack, {
                     entryIndex: index,
                     entryTitle: entryData.title,
@@ -174,6 +198,7 @@ Kirigami.ApplicationWindow {
                 while (pageStack.depth > 1) {
                     pageStack.pop()
                 }
+                root.activeEntryIndex = -1
                 pageStack.push(addEntryPageComponent.createObject(pageStack, {
                     groups: databaseManager.groups,
                     initialGroup: root.currentGroup
@@ -192,6 +217,7 @@ Kirigami.ApplicationWindow {
             onCloseDatabaseRequested: {
                 databaseManager.closeDatabase()
                 root.currentGroup = ""
+                root.activeEntryIndex = -1
                 root.databaseOpen = false
                 pageStack.replace(splashPageComponent.createObject(pageStack))
                 showPassiveNotification(Tr.i18n("Database closed"))
@@ -208,11 +234,13 @@ Kirigami.ApplicationWindow {
 
             onEntryDeleted: function(index) {
                 databaseManager.deleteEntry(index)
+                root.activeEntryIndex = -1
                 pageStack.pop()
                 showPassiveNotification(Tr.i18n("Entry deleted"))
             }
 
             onGoBackRequested: {
+                root.activeEntryIndex = -1
                 pageStack.pop()
             }
         }
