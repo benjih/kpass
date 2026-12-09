@@ -93,14 +93,6 @@ Kirigami.ScrollablePage {
             onTriggered: entriesPage.addEntryRequested()
         },
         Kirigami.Action {
-            icon.name: "search"
-            text: Tr.i18n("Search")
-            onTriggered: {
-                searchField.forceActiveFocus()
-                searchField.selectAll()
-            }
-        },
-        Kirigami.Action {
             icon.name: "document-save"
             text: Tr.i18n("Save Database")
             shortcut: StandardKey.Save
