@@ -35,7 +35,6 @@ Kirigami.ScrollablePage {
         Kirigami.Action {
             icon.name: "search"
             text: Tr.i18n("Search")
-            shortcut: StandardKey.Find
             onTriggered: searchField.forceActiveFocus()
         },
         Kirigami.Action {
