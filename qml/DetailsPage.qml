@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.kirigami.layouts as KirigamiLayouts
 import org.kde.kirigami.primitives as KirigamiPrimitives
 import Tr
+import "Utils.js" as Utils
 
 Kirigami.ScrollablePage {
     id: detailsPage
@@ -25,14 +26,6 @@ Kirigami.ScrollablePage {
     property string entryIcon
     property var entryAttachments: []
     property bool isEditing: false
-
-    function isHttpUrl(urlStr) {
-        if (!urlStr) {
-            return false
-        }
-        var trimmed = urlStr.trim().toLowerCase()
-        return trimmed.indexOf("http://") === 0 || trimmed.indexOf("https://") === 0
-    }
 
     property string _pendingDownload: ""
 
@@ -212,7 +205,7 @@ Kirigami.ScrollablePage {
 
             Controls.ToolButton {
                 icon.name: "globe"
-                visible: detailsPage.isHttpUrl(urlField.text)
+                visible: Utils.isHttpUrl(urlField.text)
                 Controls.ToolTip.visible: hovered
                 Controls.ToolTip.text: Tr.i18n("Open in Browser")
                 onClicked: Qt.openUrlExternally(urlField.text.trim())
