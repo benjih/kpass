@@ -1,7 +1,9 @@
 package keepass
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -19,10 +21,25 @@ type Manager struct {
 	groups     []string
 	lastError  string
 	isModified bool
+	storage    Storage
+}
+
+// Storage replaces direct filesystem access for platforms where database
+// locations are not plain paths (Android hands out content:// URIs that
+// os.Open cannot read). When no Storage is set, the os package is used.
+type Storage interface {
+	ReadFile(path string) ([]byte, error)
+	// WriteFile replaces the contents of path with data.
+	WriteFile(path string, data []byte) error
 }
 
 func NewManager() *Manager {
 	return &Manager{}
+}
+
+// SetStorage installs a custom Storage for subsequent Open and Save calls.
+func (m *Manager) SetStorage(s Storage) {
+	m.storage = s
 }
 
 func (m *Manager) LastError() string {
@@ -45,16 +62,27 @@ func (m *Manager) Open(path, password string) bool {
 	m.lastError = ""
 	path = fileURLToPath(path)
 
-	file, err := os.Open(path)
-	if err != nil {
-		m.lastError = err.Error()
-		return false
+	var src io.Reader
+	if m.storage != nil {
+		data, err := m.storage.ReadFile(path)
+		if err != nil {
+			m.lastError = err.Error()
+			return false
+		}
+		src = bytes.NewReader(data)
+	} else {
+		file, err := os.Open(path)
+		if err != nil {
+			m.lastError = err.Error()
+			return false
+		}
+		defer file.Close()
+		src = file
 	}
-	defer file.Close()
 
 	db := gokeepasslib.NewDatabase()
 	db.Credentials = gokeepasslib.NewPasswordCredentials(password)
-	if err := gokeepasslib.NewDecoder(file).Decode(db); err != nil {
+	if err := gokeepasslib.NewDecoder(src).Decode(db); err != nil {
 		m.lastError = err.Error()
 		return false
 	}
@@ -86,6 +114,10 @@ func (m *Manager) Save() error {
 		err := fmt.Errorf("no database open")
 		m.lastError = err.Error()
 		return err
+	}
+
+	if m.storage != nil {
+		return m.saveToStorage()
 	}
 
 	// Write to a temp file in the same directory so the final os.Rename is
@@ -137,6 +169,33 @@ func (m *Manager) Save() error {
 		return err
 	}
 
+	m.lastError = ""
+	m.isModified = false
+	return nil
+}
+
+// saveToStorage encodes the database fully in memory before handing it to
+// the Storage, so an encoding failure never touches the destination.
+func (m *Manager) saveToStorage() error {
+	if err := m.db.LockProtectedEntries(); err != nil {
+		m.lastError = err.Error()
+		return err
+	}
+	var buf bytes.Buffer
+	encodeErr := gokeepasslib.NewEncoder(&buf).Encode(m.db)
+	unlockErr := m.db.UnlockProtectedEntries()
+	if encodeErr != nil {
+		m.lastError = encodeErr.Error()
+		return encodeErr
+	}
+	if unlockErr != nil {
+		m.lastError = unlockErr.Error()
+		return unlockErr
+	}
+	if err := m.storage.WriteFile(m.filePath, buf.Bytes()); err != nil {
+		m.lastError = err.Error()
+		return err
+	}
 	m.lastError = ""
 	m.isModified = false
 	return nil

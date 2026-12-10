@@ -49,6 +49,19 @@ make flatpak-rebuild  # clean build dir and do a full rebuild
 
 Manifest: `flatpak/com.benjih.KPass.yaml` (KDE Platform 6.10).
 
+## Android
+
+Requires Docker. The build image (`android/Dockerfile`) provides the Android SDK/NDK, Qt 6.10 for Android, Kirigami cross-compiled for arm64, and Go.
+
+```bash
+make android          # build android/out/kpass.apk (arm64-v8a)
+make android-install  # adb install it on a connected device
+```
+
+The first run builds the image, which takes several minutes. The first build also generates a signing keystore at `android/out/kpass.keystore`. Keep it: Android only accepts updates signed with the same key.
+
+Android-specific code is selected by the `android` build tag: `main_android.go` (entry point), `internal/kde/kde_android.go` (QML, icons and the app icon are loaded from an embedded `.rcc` rather than the project directory), and `internal/bridge/storage_android.go` (database I/O goes through `QFile`, because the system file picker returns `content://` URIs). `android/build.sh` describes the packaging steps.
+
 ## Architecture
 
 KPass uses [miqt](https://github.com/mappu/miqt) to embed Qt 6 / QML in Go, and [gokeepasslib](https://github.com/tobischo/gokeepasslib) for `.kdbx` I/O. Because miqt cannot expose new `Q_INVOKABLE` methods from Go alone, a thin C++ `DatabaseManager` QObject (`internal/bridge/`) acts as the bridge between QML and Go via cgo.

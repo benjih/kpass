@@ -1,6 +1,7 @@
 package keepass
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -367,3 +368,68 @@ func TestAddEntryPersistsAcrossSaveAndReopen(t *testing.T) {
 	}
 }
 
+// memStorage is an in-memory Storage standing in for Android's content:// I/O.
+type memStorage struct {
+	files  map[string][]byte
+	writes int
+}
+
+func (s *memStorage) ReadFile(path string) ([]byte, error) {
+	data, ok := s.files[path]
+	if !ok {
+		return nil, os.ErrNotExist
+	}
+	return data, nil
+}
+
+func (s *memStorage) WriteFile(path string, data []byte) error {
+	s.files[path] = append([]byte(nil), data...)
+	s.writes++
+	return nil
+}
+
+func TestCustomStorageOpenAndSave(t *testing.T) {
+	const uri = "content://com.example.provider/document/test.kdbx"
+	masterPassword := "master-secret"
+
+	db := gokeepasslib.NewDatabase()
+	db.Credentials = gokeepasslib.NewPasswordCredentials(masterPassword)
+	group := gokeepasslib.NewGroup()
+	group.Name = "Personal"
+	db.Content.Root.Groups = []gokeepasslib.Group{group}
+	if err := db.LockProtectedEntries(); err != nil {
+		t.Fatalf("LockProtectedEntries: %v", err)
+	}
+	var buf bytes.Buffer
+	if err := gokeepasslib.NewEncoder(&buf).Encode(db); err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+	storage := &memStorage{files: map[string][]byte{uri: buf.Bytes()}}
+
+	m := NewManager()
+	m.SetStorage(storage)
+	if !m.Open(uri, masterPassword) {
+		t.Fatalf("Open failed: %s", m.LastError())
+	}
+	if !m.AddEntry("Personal", "Bank", "bob", "s3cret!", "https://bank.example", "") {
+		t.Fatalf("AddEntry failed: %s", m.LastError())
+	}
+	if err := m.Save(); err != nil {
+		t.Fatalf("Save failed: %v", err)
+	}
+	if storage.writes != 1 {
+		t.Fatalf("storage writes = %d, want 1", storage.writes)
+	}
+	if got := m.Entries()[0].Password; got != "s3cret!" {
+		t.Errorf("password in memory after Save = %q, want %q", got, "s3cret!")
+	}
+
+	m2 := NewManager()
+	m2.SetStorage(storage)
+	if !m2.Open(uri, masterPassword) {
+		t.Fatalf("reopen failed: %s", m2.LastError())
+	}
+	if len(m2.Entries()) != 1 || m2.Entries()[0].Password != "s3cret!" {
+		t.Fatalf("entries after reopen = %+v", m2.Entries())
+	}
+}

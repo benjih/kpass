@@ -3,3 +3,4 @@ internal/bridge/moc_databasemanager.cpp
 vendor/
 .flatpak-builder/
 repo/
+android/out/

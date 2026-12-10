@@ -1,4 +1,4 @@
-.PHONY: run build generate moc lint test \
+.PHONY: run build generate moc lint test android android-image android-install \
 	flatpak flatpak-deps flatpak-vendor flatpak-build flatpak-install flatpak-run flatpak-rebuild flatpak-clean
 
 FLATPAK_MANIFEST := flatpak/com.benjih.KPass.yaml
@@ -77,3 +77,25 @@ flatpak-clean:
 
 flatpak-rebuild: flatpak-clean
 	$(MAKE) flatpak
+
+# Android: build an arm64 APK inside Docker (see android/Dockerfile).
+# Output and the generated signing keystore go to android/out/.
+ANDROID_IMAGE := kpass-android-builder
+
+android-image:
+	docker build -t $(ANDROID_IMAGE) android/
+
+android: android-image
+	mkdir -p android/out
+	docker run --rm \
+		-v "$(CURDIR)":/src:ro \
+		-v "$(CURDIR)/android/out":/out \
+		-v kpass-android-gradle:/root/.gradle \
+		-v kpass-android-gocache:/root/.cache/go-build \
+		-v kpass-android-gomod:/root/go/pkg/mod \
+		$(ANDROID_IMAGE) bash /src/android/build.sh
+	docker run --rm -v "$(CURDIR)/android/out":/out $(ANDROID_IMAGE) \
+		chown -R $$(id -u):$$(id -g) /out
+
+android-install:
+	adb install -r android/out/kpass.apk
