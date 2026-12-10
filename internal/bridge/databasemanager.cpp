@@ -24,6 +24,7 @@ void goCopyToClipboard(const char *text);
 char *goGetAttachmentData(int index, const char *filename, int *outLen);
 int goAddAttachment(int index, const char *filename, const char *data, int dataLen);
 int goDeleteAttachment(int index, const char *filename);
+char *goGeneratePassword(int length, int lowercase, int uppercase, int numbers, int symbols);
 }
 
 // parseEntriesJson deserialises the JSON produced by goGetEntriesJSON() into a
@@ -222,6 +223,19 @@ void DatabaseManager::deleteAttachment(int index, const QString &filename)
 {
     goDeleteAttachment(index, filename.toUtf8().constData());
     refreshFromGo();
+}
+
+QString DatabaseManager::generatePassword(int length, bool lowercase, bool uppercase,
+                                          bool numbers, bool symbols)
+{
+    char *raw = goGeneratePassword(length, lowercase ? 1 : 0, uppercase ? 1 : 0,
+                                   numbers ? 1 : 0, symbols ? 1 : 0);
+    if (!raw) {
+        return QString();
+    }
+    const QString result = QString::fromUtf8(raw);
+    goFreeString(raw);
+    return result;
 }
 
 // newDatabaseManager is the C factory called from Go's bridge.NewDatabaseManager.

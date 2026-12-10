@@ -83,6 +83,11 @@ public:
     // deleteAttachment removes the named attachment from the entry at index.
     Q_INVOKABLE void deleteAttachment(int index, const QString &filename);
 
+    // generatePassword returns a cryptographically random password matching the
+    // requested length and character-class flags, or an empty string if invalid.
+    Q_INVOKABLE QString generatePassword(int length, bool lowercase, bool uppercase,
+                                         bool numbers, bool symbols);
+
     // lastError returns the cached error string (see Q_PROPERTY above).
     Q_INVOKABLE QString lastError() const;
 

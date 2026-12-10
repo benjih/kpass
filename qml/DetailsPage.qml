@@ -159,6 +159,14 @@ Kirigami.ScrollablePage {
             }
 
             Controls.ToolButton {
+                icon.name: "password-generate"
+                visible: detailsPage.isEditing
+                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.text: Tr.i18n("Generate Password")
+                onClicked: passwordGeneratorDialog.open()
+            }
+
+            Controls.ToolButton {
                 icon.name: "edit-copy"
                 enabled: passwordFieldInDetails.text !== ""
                 Controls.ToolTip.visible: hovered
@@ -315,6 +323,13 @@ Kirigami.ScrollablePage {
         onAccepted: {
             databaseManager.addAttachment(detailsPage.entryIndex, selectedFile)
             showPassiveNotification(Tr.i18n("Attachment added"))
+        }
+    }
+
+    PasswordGeneratorDialog {
+        id: passwordGeneratorDialog
+        onPasswordGenerated: function(password) {
+            passwordFieldInDetails.text = password
         }
     }
 }

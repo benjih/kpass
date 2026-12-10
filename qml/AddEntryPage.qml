@@ -102,8 +102,17 @@ Kirigami.ScrollablePage {
             }
 
             Controls.ToolButton {
+                icon.name: "password-generate"
+                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.text: Tr.i18n("Generate Password")
+                onClicked: passwordGeneratorDialog.open()
+            }
+
+            Controls.ToolButton {
                 icon.name: passwordField.echoMode === TextInput.Password ? "password-show-on" : "password-hide-on"
                 checkable: true
+                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.text: checked ? Tr.i18n("Hide Password") : Tr.i18n("Show Password")
                 onCheckedChanged: passwordField.echoMode = checked ? TextInput.Normal : TextInput.Password
             }
         }
@@ -130,6 +139,13 @@ Kirigami.ScrollablePage {
 
         Item {
             KirigamiLayouts.FormData.isSection: true
+        }
+    }
+
+    PasswordGeneratorDialog {
+        id: passwordGeneratorDialog
+        onPasswordGenerated: function(password) {
+            passwordField.text = password
         }
     }
 }

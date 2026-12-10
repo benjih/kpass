@@ -271,6 +271,26 @@ func goDeleteAttachment(index C.int, filename *C.char) C.int {
 	return 0
 }
 
+// goGeneratePassword returns a cryptographically random password matching the
+// requested length and character-class flags, or an empty string if the options
+// are invalid. The caller owns the returned C string and must free it with
+// goFreeString.
+//
+//export goGeneratePassword
+func goGeneratePassword(length, lowercase, uppercase, numbers, symbols C.int) *C.char {
+	pwd, err := keepass.GeneratePassword(keepass.PasswordOptions{
+		Length:    int(length),
+		Lowercase: lowercase != 0,
+		Uppercase: uppercase != 0,
+		Numbers:   numbers != 0,
+		Symbols:   symbols != 0,
+	})
+	if err != nil {
+		return C.CString("")
+	}
+	return C.CString(pwd)
+}
+
 // NewDatabaseManager allocates a DatabaseManager QObject and returns it as a
 // *qt6.QObject so main.go can register it as a QML context property. The C++
 // constructor is called here rather than in Go to let Qt's moc infrastructure
