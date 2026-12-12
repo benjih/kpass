@@ -4,37 +4,37 @@
     "go": "1.27.4",
     "jq": "1.8.2",
     "kdePackages.breeze-icons": {
-      "version": "6.18.0",
+      "version": "6.19.0",
       "excluded_platforms": [
         "aarch64-darwin"
       ]
     },
     "kdePackages.frameworkintegration": {
-      "version": "6.18.0",
+      "version": "6.19.0",
       "excluded_platforms": [
         "aarch64-darwin"
       ]
     },
     "kdePackages.kcolorscheme": {
-      "version": "6.18.0",
+      "version": "6.19.0",
       "excluded_platforms": [
         "aarch64-darwin"
       ]
     },
     "kdePackages.kiconthemes": {
-      "version": "6.18.0",
+      "version": "6.19.0",
       "excluded_platforms": [
         "aarch64-darwin"
       ]
     },
     "kdePackages.kirigami": {
-      "version": "6.18.0",
+      "version": "6.19.0",
       "excluded_platforms": [
         "aarch64-darwin"
       ]
     },
     "kdePackages.qqc2-desktop-style": {
-      "version": "6.18.0",
+      "version": "6.19.0",
       "excluded_platforms": [
         "aarch64-darwin"
       ]
