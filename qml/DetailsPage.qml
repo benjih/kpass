@@ -135,6 +135,7 @@ Kirigami.ScrollablePage {
 
             Controls.ToolButton {
                 icon.name: "edit-copy"
+                visible: !detailsPage.isEditing
                 enabled: usernameField.text !== ""
                 Controls.ToolTip.visible: hovered
                 Controls.ToolTip.text: Tr.i18n("Copy Username")
@@ -168,6 +169,7 @@ Kirigami.ScrollablePage {
 
             Controls.ToolButton {
                 icon.name: "edit-copy"
+                visible: !detailsPage.isEditing
                 enabled: passwordFieldInDetails.text !== ""
                 Controls.ToolTip.visible: hovered
                 Controls.ToolTip.text: Tr.i18n("Copy Password")
