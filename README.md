@@ -15,6 +15,7 @@ A KDE desktop client for `.kdbx` (KeePass) password databases.
 - Add entries and save the database
 - Recent files list on the splash screen
 - `kpass` command-line tool to inject secrets into env vars and config files at runtime (see below)
+- Browser extension for Chrome-based browsers that fills logins from the running app (see below)
 
 ## Requirements
 
@@ -85,6 +86,21 @@ The app listens on a Unix socket only you can access: `$XDG_RUNTIME_DIR/app/com.
 
 Outside the Flatpak, build the CLI with `make build-cli`, which outputs `./kpass-cli`.
 
+## Browser extension
+
+`extension/` contains a Manifest V3 extension for Chrome, Chromium, Brave, Edge and Vivaldi. When you focus a password field, a KPass button appears inside it. Click it to list the logins in KPass whose URL matches the site, then pick one. KPass asks you to approve filling it, and the extension then fills in the username and password.
+
+To install it, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick the `extension/` folder. Then start KPass once, so it can register the browser connection, and restart the browser.
+
+How it works: extension → `kpass` native messaging host (`~/.local/bin/kpass`, launched by the browser) → agent socket → KPass app.
+
+- **Setup:** the startup installer registers the host as `com.benjih.kpass` in each installed browser's `NativeMessagingHosts/` directory. Only this extension, whose ID `hlajjjhgeckmgkibmankepggbfkenoge` is fixed by the `key` in `extension/manifest.json`, may start it.
+- **Site matching:** the page URL comes from the browser, never from the page. An entry matches its own host and its subdomains (`example.com` fills on `login.example.com`). An `https` entry never fills on an `http` page. Extra URLs stored in KeePassXC-style `KP2A_URL*` fields also count.
+- **Approval:** KPass prompts before every fill. "Don't ask again" applies to that one site until the database is closed.
+- **KPass not running or locked:** the extension offers to open it. That uses the `kpass://fill?host=` link, or raises the window if KPass is already running.
+- **Unsupported browsers:** browsers installed as Snaps (including Ubuntu's default Chromium) or Flatpaks can't start native hosts on the host system, so the extension can't work in them.
+- **Signing key:** the private key matching the extension's `key` is kept locally as `kpass-extension.pem` (gitignored). You only need it to pack a `.crx` that keeps the same ID.
+
 ## Architecture
 
 KPass uses [miqt](https://github.com/mappu/miqt) to embed Qt 6 / QML in Go, and [gokeepasslib](https://github.com/tobischo/gokeepasslib) for `.kdbx` I/O. Because miqt cannot expose new `Q_INVOKABLE` methods from Go alone, a thin C++ `DatabaseManager` QObject (`internal/bridge/`) acts as the bridge between QML and Go via cgo.
@@ -97,6 +113,7 @@ cmd/kpass-cli/           Command-line tool entry (pure Go, no Qt)
 internal/cli/            kpass:// templates, env files, read/inject/run
 internal/cliinstall/     Copies the CLI out of the Flatpak on launch
 internal/agent/          Socket the app serves secrets on (CLI, browser)
+extension/               Chrome extension (Manifest V3)
 main.go                  Application entry
 ```
 

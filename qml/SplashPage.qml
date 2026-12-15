@@ -152,7 +152,7 @@ Kirigami.Page {
             Controls.Label {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: Tr.i18n("KPass installs a <b>kpass</b> command so scripts can use secrets without storing them in plaintext, e.g. <tt>kpass run --env-file .env.tpl -- npm start</tt>. It is kept up to date each time KPass starts.")
+                text: Tr.i18n("KPass installs a <b>kpass</b> command so scripts can use secrets without storing them in plaintext, e.g. <tt>kpass run --env-file .env.tpl -- npm start</tt>. The same command connects the KPass browser extension in Chrome-based browsers. It is kept up to date each time KPass starts.")
             }
 
             Controls.Switch {

@@ -82,7 +82,9 @@ func Default() *Installer {
 	}
 }
 
-// DefaultBrowserDirs lists the Chromium-family profile roots on Linux. Note
+// DefaultBrowserDirs lists the Chromium-family profile roots on Linux for
+// browsers installed natively (not as Snaps or Flatpaks, which can't start
+// native hosts on the host). Note
 // that $XDG_CONFIG_HOME inside the Flatpak is app-private, so these are
 // spelled out relative to the real home directory.
 func DefaultBrowserDirs(home string) []string {
@@ -95,7 +97,8 @@ func DefaultBrowserDirs(home string) []string {
 		".config/BraveSoftware/Brave-Browser",
 		".config/microsoft-edge",
 		".config/vivaldi",
-		"snap/chromium/common/chromium",
+		// Not the snap Chromium: its confinement blocks running programs
+		// under ~/.local and connecting to sockets in /run/user/*/app.
 	} {
 		dirs = append(dirs, filepath.Join(home, rel))
 	}

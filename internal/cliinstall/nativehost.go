@@ -105,8 +105,6 @@ func (i *Installer) registeredBrowsers() []string {
 
 func browserName(dir string) string {
 	switch {
-	case strings.Contains(dir, "snap/chromium"):
-		return "Chromium (snap)"
 	case strings.HasSuffix(dir, "google-chrome"):
 		return "Chrome"
 	case strings.Contains(dir, "google-chrome-"):

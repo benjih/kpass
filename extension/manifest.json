@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "KPass",
+  "version": "0.2.0",
+  "description": "Fill logins from your KeePass database via the KPass desktop app.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAokfj3RiB92kJLpGNfkn3IHNCFZjx7j7rWWnBYYzeTPM3bP+wxjeSqebSdNzfQIlkAN6Uz3zeHLvzqepc0a0vNMbVUrjtYJyJShcjSj4rlGLRuhJLG76+9bnbDI1DSnGywtFIdHesCtzvGvOOkMDfgx+4qy8iClrHB24lfbI2eM82NH8D2LxTOh/7CSnkjGHfAne++IGrutS7GXI9wocUpxKzqszHoxEeDntXqKteZY3kmB/k0pxMjKS8P2y7Rj1ASH/UAgK2axrKpdxehMxaT0g4CB+UAHUYfc+frry3ZSDuecCk30Aw8PY+mcWyatVeFZqo6v+auoWjro7K1DJ0QwIDAQAB",
+  "permissions": ["nativeMessaging"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Open KPass for this site",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}
