@@ -16,6 +16,7 @@ import (
 	"sync"
 	"unsafe"
 
+	"github.com/benjih/kpass/internal/cliinstall"
 	"github.com/benjih/kpass/internal/keepass"
 	qt6 "github.com/mappu/miqt/qt6"
 )
@@ -289,6 +290,40 @@ func goGeneratePassword(length, lowercase, uppercase, numbers, symbols C.int) *C
 		return C.CString("")
 	}
 	return C.CString(pwd)
+}
+
+// goCliToolStatusJSON reports the command-line tool installer state as a JSON
+// object (see cliinstall.Status). The caller owns the returned C string and
+// must free it with goFreeString.
+//
+//export goCliToolStatusJSON
+func goCliToolStatusJSON() *C.char {
+	var st cliinstall.Status
+	if inst := cliinstall.Shared(); inst != nil {
+		st = inst.Status()
+	}
+	return cliStatusJSON(st)
+}
+
+// goSetCliToolEnabled opts in to (1) or out of (0) the command-line tool,
+// installing or removing it immediately, and returns the new state as JSON.
+// The caller owns the returned C string and must free it with goFreeString.
+//
+//export goSetCliToolEnabled
+func goSetCliToolEnabled(enabled C.int) *C.char {
+	var st cliinstall.Status
+	if inst := cliinstall.Shared(); inst != nil {
+		st = inst.SetEnabled(enabled != 0)
+	}
+	return cliStatusJSON(st)
+}
+
+func cliStatusJSON(st cliinstall.Status) *C.char {
+	b, err := json.Marshal(st)
+	if err != nil {
+		return C.CString("{}")
+	}
+	return C.CString(string(b))
 }
 
 // NewDatabaseManager allocates a DatabaseManager QObject and returns it as a

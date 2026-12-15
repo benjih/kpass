@@ -1,4 +1,4 @@
-.PHONY: run build generate moc lint test \
+.PHONY: run build build-cli generate moc lint test \
 	flatpak flatpak-deps flatpak-vendor flatpak-build flatpak-install flatpak-run flatpak-rebuild flatpak-clean
 
 FLATPAK_MANIFEST := flatpak/com.benjih.KPass.yaml
@@ -14,13 +14,17 @@ lint:
 	go vet ./...
 
 test:
-	go test ./internal/args/ ./internal/keepass/ ./internal/version/ ./internal/
+	go test ./internal/args/ ./internal/keepass/ ./internal/version/ ./internal/ ./internal/cli/ ./internal/cliinstall/ ./cmd/kpass-cli/
 
 run: generate
 	. scripts/kde-env.sh && go run .
 
 build: generate
 	. scripts/kde-env.sh && go build -o kpass .
+
+# Static command-line tool (no Qt). Outputs ./kpass-cli.
+build-cli:
+	CGO_ENABLED=0 go build -trimpath -o kpass-cli ./cmd/kpass-cli
 
 generate: internal/bridge/moc_databasemanager.cpp
 

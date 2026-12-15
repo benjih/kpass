@@ -115,12 +115,59 @@ Kirigami.Page {
             Layout.fillHeight: true
         }
 
+        Controls.Button {
+            visible: cliDialog.status.supported === true
+            text: Tr.i18n("Command-line Tool")
+            icon.name: "utilities-terminal"
+            flat: true
+            Layout.alignment: Qt.AlignHCenter
+            onClicked: cliDialog.open()
+        }
+
         Controls.Label {
             text: Tr.i18n("Version %1", typeof appVersion !== "undefined" ? appVersion : "dev")
             Layout.alignment: Qt.AlignHCenter
             Layout.bottomMargin: Kirigami.Units.largeSpacing
             color: Kirigami.Theme.disabledTextColor
             font: Kirigami.Theme.smallFont
+        }
+    }
+
+    Controls.Dialog {
+        id: cliDialog
+        title: Tr.i18n("Command-line Tool")
+        anchors.centerIn: parent
+        modal: true
+        width: Kirigami.Units.gridUnit * 24
+        standardButtons: Controls.Dialog.Close
+
+        // See DatabaseManager::cliToolStatus for the keys.
+        property var status: databaseManager.cliToolStatus()
+
+        onOpened: status = databaseManager.cliToolStatus()
+
+        contentItem: ColumnLayout {
+            spacing: Kirigami.Units.largeSpacing
+
+            Controls.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: Tr.i18n("KPass installs a <b>kpass</b> command so scripts can use secrets without storing them in plaintext, e.g. <tt>kpass run --env-file .env.tpl -- npm start</tt>. It is kept up to date each time KPass starts.")
+            }
+
+            Controls.Switch {
+                text: Tr.i18n("Install command-line tool")
+                checked: cliDialog.status.enabled === true
+                onToggled: cliDialog.status = databaseManager.setCliToolEnabled(checked)
+            }
+
+            Kirigami.InlineMessage {
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: cliDialog.status.message || ""
+                type: cliDialog.status.installed ? Kirigami.MessageType.Information
+                                                 : Kirigami.MessageType.Warning
+            }
         }
     }
 

@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QString>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QStringList>
 #include <QFileInfo>
 
@@ -87,6 +88,15 @@ public:
     // requested length and character-class flags, or an empty string if invalid.
     Q_INVOKABLE QString generatePassword(int length, bool lowercase, bool uppercase,
                                          bool numbers, bool symbols);
+
+    // cliToolStatus describes the command-line tool installer as a map with
+    // keys supported, enabled, installed, path, message. supported is false
+    // outside the Flatpak build, where nothing is auto-installed.
+    Q_INVOKABLE QVariantMap cliToolStatus();
+
+    // setCliToolEnabled opts in to or out of installing the command-line tool
+    // (~/.local/bin/kpass), applies it immediately, and returns the new status.
+    Q_INVOKABLE QVariantMap setCliToolEnabled(bool enabled);
 
     // lastError returns the cached error string (see Q_PROPERTY above).
     Q_INVOKABLE QString lastError() const;

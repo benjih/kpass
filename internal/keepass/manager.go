@@ -42,6 +42,12 @@ func (m *Manager) IsOpen() bool {
 }
 
 func (m *Manager) Open(path, password string) bool {
+	return m.OpenWithKeyFile(path, password, "")
+}
+
+// OpenWithKeyFile unlocks the database with a master password and, if keyFile
+// is non-empty, a KeePass key file.
+func (m *Manager) OpenWithKeyFile(path, password, keyFile string) bool {
 	m.lastError = ""
 	path = fileURLToPath(path)
 
@@ -53,7 +59,16 @@ func (m *Manager) Open(path, password string) bool {
 	defer file.Close()
 
 	db := gokeepasslib.NewDatabase()
-	db.Credentials = gokeepasslib.NewPasswordCredentials(password)
+	if keyFile != "" {
+		creds, err := gokeepasslib.NewPasswordAndKeyCredentials(password, fileURLToPath(keyFile))
+		if err != nil {
+			m.lastError = err.Error()
+			return false
+		}
+		db.Credentials = creds
+	} else {
+		db.Credentials = gokeepasslib.NewPasswordCredentials(password)
+	}
 	if err := gokeepasslib.NewDecoder(file).Decode(db); err != nil {
 		m.lastError = err.Error()
 		return false

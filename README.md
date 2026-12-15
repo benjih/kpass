@@ -14,6 +14,7 @@ A KDE desktop client for `.kdbx` (KeePass) password databases.
 - View full entry details (title, username, password, URL, notes)
 - Add entries and save the database
 - Recent files list on the splash screen
+- `kpass` command-line tool to inject secrets into env vars and config files at runtime (see below)
 
 ## Requirements
 
@@ -49,6 +50,37 @@ make flatpak-rebuild  # clean build dir and do a full rebuild
 
 Manifest: `flatpak/com.benjih.KPass.yaml` (KDE Platform 6.10).
 
+## Command-line tool
+
+`kpass` resolves `kp://` references from a `.kdbx` database so secrets never have to sit on disk in plaintext. Commit a template with references, then inject the real values at runtime:
+
+```bash
+# .env.tpl — safe to commit
+DATABASE_URL=postgres://{{ kp://Work/Postgres/username }}:{{ kp://Work/Postgres/password }}@db/app
+STRIPE_KEY=kp://Work/Stripe/API Key
+
+export KPASS_DB=~/Passwords.kdbx                 # or pass --db
+kpass run --env-file .env.tpl -- npm start       # resolve into the child's environment
+kpass inject -i config.yml.tpl -o config.yml     # render {{ kp://... }} placeholders (file mode 0600)
+kpass inject -i deploy.tpl | ssh host 'cat > …'  # stdout by default
+kpass read 'kp://Work/Stripe/password'
+```
+
+References are `kp://[group/...]/<entry title>/<field>`:
+
+- **Groups:** optional. They can be given with or without the top-level group (e.g. `Root`). Leave them out to search the whole database.
+- **Fields:** `title`, `username`, `password`, `url`, `notes`, or any custom field name.
+- **Ambiguous titles:** if a title matches more than one entry, the command fails. Add group segments, or use `kp://uuid:<uuid>/<field>`. Write a `/` inside a title as `%2F`.
+- **Recycle bin:** entries in the recycle bin are ignored.
+
+`run` also resolves references in inherited environment variables. Values in `--env-file` can be a bare reference or contain `{{ }}` placeholders, and later files override earlier ones.
+
+The master password is read from the terminal, not stdin, so templates can be piped in. Use `--keyfile` or `$KPASS_KEYFILE` for key-file databases.
+
+**Installation.** The Flatpak bundles a static, Qt-free build and copies it to `~/.local/bin/kpass` each time KPass starts. It runs on the host, so `kpass run` launches your real toolchain rather than something inside the sandbox. KPass only overwrites that path if the file there is a kpass CLI it recognises from the binary's Go build info; anything else is left alone. You can turn installation off from **Command-line Tool** on the start screen, which also removes the binary. Uninstalling the Flatpak leaves `~/.local/bin/kpass` behind, so delete it by hand. Make sure `~/.local/bin` is on your `PATH`.
+
+Outside the Flatpak, build the CLI with `make build-cli`, which outputs `./kpass-cli`.
+
 ## Architecture
 
 KPass uses [miqt](https://github.com/mappu/miqt) to embed Qt 6 / QML in Go, and [gokeepasslib](https://github.com/tobischo/gokeepasslib) for `.kdbx` I/O. Because miqt cannot expose new `Q_INVOKABLE` methods from Go alone, a thin C++ `DatabaseManager` QObject (`internal/bridge/`) acts as the bridge between QML and Go via cgo.
@@ -57,6 +89,9 @@ KPass uses [miqt](https://github.com/mappu/miqt) to embed Qt 6 / QML in Go, and 
 internal/keepass/        KeePass open/save/traverse logic (Go)
 internal/bridge/         C++ QObject + cgo exports for QML
 qml/                     Qt Quick Controls / Kirigami UI
+cmd/kpass-cli/           Command-line tool entry (pure Go, no Qt)
+internal/cli/            kp:// templates, env files, read/inject/run
+internal/cliinstall/     Copies the CLI out of the Flatpak on launch
 main.go                  Application entry
 ```
 

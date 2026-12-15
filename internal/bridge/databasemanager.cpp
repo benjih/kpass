@@ -25,6 +25,20 @@ char *goGetAttachmentData(int index, const char *filename, int *outLen);
 int goAddAttachment(int index, const char *filename, const char *data, int dataLen);
 int goDeleteAttachment(int index, const char *filename);
 char *goGeneratePassword(int length, int lowercase, int uppercase, int numbers, int symbols);
+char *goCliToolStatusJSON();
+char *goSetCliToolEnabled(int enabled);
+}
+
+// takeJsonObject parses a JSON object returned by Go into a QVariantMap and
+// frees the C string.
+static QVariantMap takeJsonObject(char *json)
+{
+    if (!json) {
+        return {};
+    }
+    const QJsonDocument doc = QJsonDocument::fromJson(QByteArray(json));
+    goFreeString(json);
+    return doc.object().toVariantMap();
 }
 
 // parseEntriesJson deserialises the JSON produced by goGetEntriesJSON() into a
@@ -236,6 +250,16 @@ QString DatabaseManager::generatePassword(int length, bool lowercase, bool upper
     const QString result = QString::fromUtf8(raw);
     goFreeString(raw);
     return result;
+}
+
+QVariantMap DatabaseManager::cliToolStatus()
+{
+    return takeJsonObject(goCliToolStatusJSON());
+}
+
+QVariantMap DatabaseManager::setCliToolEnabled(bool enabled)
+{
+    return takeJsonObject(goSetCliToolEnabled(enabled ? 1 : 0));
 }
 
 // newDatabaseManager is the C factory called from Go's bridge.NewDatabaseManager.
