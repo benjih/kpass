@@ -1,4 +1,4 @@
-// Package cli implements the kpass command-line tool: resolving kp://
+// Package cli implements the kpass command-line tool: resolving kpass://
 // references from a KeePass database into templates, environment files, and
 // child-process environments so secrets never need to sit on disk in plaintext.
 package cli
@@ -18,10 +18,10 @@ type Resolver interface {
 	Resolve(keepass.Ref) (string, error)
 }
 
-// templateRef matches {{ kp://... }} placeholders.
-var templateRef = regexp.MustCompile(`\{\{\s*(kp://[^{}]*?)\s*\}\}`)
+// templateRef matches {{ kpass://... }} placeholders.
+var templateRef = regexp.MustCompile(`\{\{\s*(kpass://[^{}]*?)\s*\}\}`)
 
-// Render replaces every {{ kp://... }} placeholder in tpl with its resolved
+// Render replaces every {{ kpass://... }} placeholder in tpl with its resolved
 // value. It fails on the first reference that cannot be parsed or resolved.
 func Render(tpl string, r Resolver) (string, error) {
 	var firstErr error
@@ -51,8 +51,8 @@ func resolveString(raw string, r Resolver) (string, error) {
 	return r.Resolve(ref)
 }
 
-// resolveValue resolves an environment value: a bare kp:// reference is
-// replaced wholesale; otherwise any {{ kp://... }} placeholders are rendered.
+// resolveValue resolves an environment value: a bare kpass:// reference is
+// replaced wholesale; otherwise any {{ kpass://... }} placeholders are rendered.
 func resolveValue(v string, r Resolver) (string, error) {
 	if strings.HasPrefix(v, keepass.RefScheme) {
 		return resolveString(v, r)

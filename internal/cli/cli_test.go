@@ -24,13 +24,13 @@ func (m mapResolver) Resolve(r keepass.Ref) (string, error) {
 }
 
 func TestRender(t *testing.T) {
-	r := mapResolver{"kp://Work/DB/password": "s3cret", "kp://Work/DB/username": "app"}
+	r := mapResolver{"kpass://Work/DB/password": "s3cret", "kpass://Work/DB/username": "app"}
 	tests := []struct{ in, want, wantErr string }{
 		{in: "no refs here {{ not.a.ref }}", want: "no refs here {{ not.a.ref }}"},
-		{in: "u={{kp://Work/DB/username}} p={{ kp://Work/DB/password }}", want: "u=app p=s3cret"},
-		{in: "dsn: postgres://{{ kp://Work/DB/username }}:{{ kp://Work/DB/password }}@db/app\n", want: "dsn: postgres://app:s3cret@db/app\n"},
-		{in: "{{ kp://Work/DB/missing }}", wantErr: "unknown"},
-		{in: "{{ kp://bad }}", wantErr: "invalid reference"},
+		{in: "u={{kpass://Work/DB/username}} p={{ kpass://Work/DB/password }}", want: "u=app p=s3cret"},
+		{in: "dsn: postgres://{{ kpass://Work/DB/username }}:{{ kpass://Work/DB/password }}@db/app\n", want: "dsn: postgres://app:s3cret@db/app\n"},
+		{in: "{{ kpass://Work/DB/missing }}", wantErr: "unknown"},
+		{in: "{{ kpass://bad }}", wantErr: "invalid reference"},
 	}
 	for _, tt := range tests {
 		got, err := Render(tt.in, r)
@@ -50,12 +50,12 @@ func TestParseEnvFile(t *testing.T) {
 	in := `
 # comment
 PLAIN=value
-export EXPORTED=kp://Work/DB/password
-SPACED = kp://Work/Postgres Prod/password
+export EXPORTED=kpass://Work/DB/password
+SPACED = kpass://Work/Postgres Prod/password
 DQ="quoted # not a comment"
 SQ='single'
 TRAILING=value # comment
-HASH_TITLE=kp://Servers/Server #2/password
+HASH_TITLE=kpass://Servers/Server #2/password
 EMPTY=
 `
 	got, err := ParseEnvFile(strings.NewReader(in))
@@ -64,12 +64,12 @@ EMPTY=
 	}
 	want := []EnvVar{
 		{"PLAIN", "value"},
-		{"EXPORTED", "kp://Work/DB/password"},
-		{"SPACED", "kp://Work/Postgres Prod/password"},
+		{"EXPORTED", "kpass://Work/DB/password"},
+		{"SPACED", "kpass://Work/Postgres Prod/password"},
 		{"DQ", "quoted # not a comment"},
 		{"SQ", "single"},
 		{"TRAILING", "value"},
-		{"HASH_TITLE", "kp://Servers/Server #2/password"},
+		{"HASH_TITLE", "kpass://Servers/Server #2/password"},
 		{"EMPTY", ""},
 	}
 	if !slices.Equal(got, want) {
@@ -85,11 +85,11 @@ func TestBuildEnv(t *testing.T) {
 	dir := t.TempDir()
 	f1 := filepath.Join(dir, "a.env")
 	f2 := filepath.Join(dir, "b.env")
-	os.WriteFile(f1, []byte("DB_PASS=kp://Work/DB/password\nOVERRIDE=first\n"), 0o600)
-	os.WriteFile(f2, []byte("OVERRIDE=second\nDSN=postgres://{{ kp://Work/DB/username }}@db\n"), 0o600)
+	os.WriteFile(f1, []byte("DB_PASS=kpass://Work/DB/password\nOVERRIDE=first\n"), 0o600)
+	os.WriteFile(f2, []byte("OVERRIDE=second\nDSN=postgres://{{ kpass://Work/DB/username }}@db\n"), 0o600)
 
-	r := mapResolver{"kp://Work/DB/password": "s3cret", "kp://Work/DB/username": "app", "kp://Inherited/x": "from-env"}
-	got, err := buildEnv([]string{"PATH=/bin", "INHERITED=kp://Inherited/x", "OVERRIDE=base"}, []string{f1, f2}, r)
+	r := mapResolver{"kpass://Work/DB/password": "s3cret", "kpass://Work/DB/username": "app", "kpass://Inherited/x": "from-env"}
+	got, err := buildEnv([]string{"PATH=/bin", "INHERITED=kpass://Inherited/x", "OVERRIDE=base"}, []string{f1, f2}, r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestCmdRead(t *testing.T) {
 	db := writeTestDB(t, "pw")
 
 	h := newHarness(db, "pw", "")
-	if code := Main([]string{"read", "kp://Work/DB/password"}, h.env); code != 0 {
+	if code := Main([]string{"read", "kpass://Work/DB/password"}, h.env); code != 0 {
 		t.Fatalf("exit %d: %s", code, h.stderr)
 	}
 	if h.stdout.String() != "s3cret\n" {
@@ -179,13 +179,13 @@ func TestCmdRead(t *testing.T) {
 	}
 
 	h = newHarness(db, "pw", "")
-	Main([]string{"read", "-n", "kp://DB/username"}, h.env)
+	Main([]string{"read", "-n", "kpass://DB/username"}, h.env)
 	if h.stdout.String() != "app" {
 		t.Errorf("stdout with -n = %q", h.stdout)
 	}
 
 	h = newHarness(db, "wrong", "")
-	if code := Main([]string{"read", "kp://Work/DB/password"}, h.env); code == 0 {
+	if code := Main([]string{"read", "kpass://Work/DB/password"}, h.env); code == 0 {
 		t.Error("expected failure with wrong password")
 	}
 	if h.stdout.Len() != 0 {
@@ -193,7 +193,7 @@ func TestCmdRead(t *testing.T) {
 	}
 
 	h = newHarness("", "pw", "")
-	if code := Main([]string{"read", "kp://Work/DB/password"}, h.env); code == 0 ||
+	if code := Main([]string{"read", "kpass://Work/DB/password"}, h.env); code == 0 ||
 		!strings.Contains(h.stderr.String(), "KPASS_DB") {
 		t.Errorf("expected missing-db error, got %d %q", code, h.stderr)
 	}
@@ -201,7 +201,7 @@ func TestCmdRead(t *testing.T) {
 
 func TestCmdInject(t *testing.T) {
 	db := writeTestDB(t, "pw")
-	tpl := "user={{ kp://Work/DB/username }}\npass={{ kp://Work/DB/password }}\n"
+	tpl := "user={{ kpass://Work/DB/username }}\npass={{ kpass://Work/DB/password }}\n"
 	want := "user=app\npass=s3cret\n"
 
 	// stdin → stdout, one prompt for two refs.
@@ -245,7 +245,7 @@ func TestCmdInject(t *testing.T) {
 
 	// A failed resolve must not create the output file.
 	bad := filepath.Join(dir, "bad")
-	h = newHarness(db, "pw", "{{ kp://Work/DB/nope }}")
+	h = newHarness(db, "pw", "{{ kpass://Work/DB/nope }}")
 	if code := Main([]string{"inject", "-o", bad}, h.env); code == 0 {
 		t.Error("expected failure for missing field")
 	}
@@ -272,7 +272,7 @@ func assertFile(t *testing.T, path, content string, mode os.FileMode) {
 func TestCmdRun(t *testing.T) {
 	db := writeTestDB(t, "pw")
 	envFile := filepath.Join(t.TempDir(), ".env.tpl")
-	os.WriteFile(envFile, []byte("DB_PASSWORD=kp://Work/DB/password\n"), 0o600)
+	os.WriteFile(envFile, []byte("DB_PASSWORD=kpass://Work/DB/password\n"), 0o600)
 
 	h := newHarness(db, "pw", "")
 	if code := Main([]string{"run", "--env-file", envFile, "--", "sh", "-c", "echo hi"}, h.env); code != 0 {

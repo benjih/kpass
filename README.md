@@ -52,25 +52,25 @@ Manifest: `flatpak/com.benjih.KPass.yaml` (KDE Platform 6.10).
 
 ## Command-line tool
 
-`kpass` resolves `kp://` references from a `.kdbx` database so secrets never have to sit on disk in plaintext. Commit a template with references, then inject the real values at runtime:
+`kpass` resolves `kpass://` references from a `.kdbx` database so secrets never have to sit on disk in plaintext. Commit a template with references, then inject the real values at runtime:
 
 ```bash
 # .env.tpl — safe to commit
-DATABASE_URL=postgres://{{ kp://Work/Postgres/username }}:{{ kp://Work/Postgres/password }}@db/app
-STRIPE_KEY=kp://Work/Stripe/API Key
+DATABASE_URL=postgres://{{ kpass://Work/Postgres/username }}:{{ kpass://Work/Postgres/password }}@db/app
+STRIPE_KEY=kpass://Work/Stripe/API Key
 
 export KPASS_DB=~/Passwords.kdbx                 # or pass --db
 kpass run --env-file .env.tpl -- npm start       # resolve into the child's environment
-kpass inject -i config.yml.tpl -o config.yml     # render {{ kp://... }} placeholders (file mode 0600)
+kpass inject -i config.yml.tpl -o config.yml     # render {{ kpass://... }} placeholders (file mode 0600)
 kpass inject -i deploy.tpl | ssh host 'cat > …'  # stdout by default
-kpass read 'kp://Work/Stripe/password'
+kpass read 'kpass://Work/Stripe/password'
 ```
 
-References are `kp://[group/...]/<entry title>/<field>`:
+References are `kpass://[group/...]/<entry title>/<field>`:
 
 - **Groups:** optional. They can be given with or without the top-level group (e.g. `Root`). Leave them out to search the whole database.
 - **Fields:** `title`, `username`, `password`, `url`, `notes`, or any custom field name.
-- **Ambiguous titles:** if a title matches more than one entry, the command fails. Add group segments, or use `kp://uuid:<uuid>/<field>`. Write a `/` inside a title as `%2F`.
+- **Ambiguous titles:** if a title matches more than one entry, the command fails. Add group segments, or use `kpass://uuid:<uuid>/<field>`. Write a `/` inside a title as `%2F`.
 - **Recycle bin:** entries in the recycle bin are ignored.
 
 `run` also resolves references in inherited environment variables. Values in `--env-file` can be a bare reference or contain `{{ }}` placeholders, and later files override earlier ones.
@@ -90,7 +90,7 @@ internal/keepass/        KeePass open/save/traverse logic (Go)
 internal/bridge/         C++ QObject + cgo exports for QML
 qml/                     Qt Quick Controls / Kirigami UI
 cmd/kpass-cli/           Command-line tool entry (pure Go, no Qt)
-internal/cli/            kp:// templates, env files, read/inject/run
+internal/cli/            kpass:// templates, env files, read/inject/run
 internal/cliinstall/     Copies the CLI out of the Flatpak on launch
 main.go                  Application entry
 ```

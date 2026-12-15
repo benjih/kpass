@@ -17,18 +17,18 @@ func TestParseRef(t *testing.T) {
 		want    Ref
 		wantErr bool
 	}{
-		{in: "kp://Work/Stripe/password", want: Ref{Groups: []string{"Work"}, Title: "Stripe", Field: "password"}},
-		{in: "kp://Stripe/API Key", want: Ref{Groups: []string{}, Title: "Stripe", Field: "API Key"}},
-		{in: "kp://Root/Work/Infra/DB/password", want: Ref{Groups: []string{"Root", "Work", "Infra"}, Title: "DB", Field: "password"}},
-		{in: "kp://Work/a%2Fb/username", want: Ref{Groups: []string{"Work"}, Title: "a/b", Field: "username"}},
-		{in: "kp://uuid:0123456789ABCDEF0123456789abcdef/password", want: Ref{UUID: "0123456789abcdef0123456789abcdef", Field: "password"}},
-		{in: "  kp://A/b  ", want: Ref{Groups: []string{}, Title: "A", Field: "b"}},
+		{in: "kpass://Work/Stripe/password", want: Ref{Groups: []string{"Work"}, Title: "Stripe", Field: "password"}},
+		{in: "kpass://Stripe/API Key", want: Ref{Groups: []string{}, Title: "Stripe", Field: "API Key"}},
+		{in: "kpass://Root/Work/Infra/DB/password", want: Ref{Groups: []string{"Root", "Work", "Infra"}, Title: "DB", Field: "password"}},
+		{in: "kpass://Work/a%2Fb/username", want: Ref{Groups: []string{"Work"}, Title: "a/b", Field: "username"}},
+		{in: "kpass://uuid:0123456789ABCDEF0123456789abcdef/password", want: Ref{UUID: "0123456789abcdef0123456789abcdef", Field: "password"}},
+		{in: "  kpass://A/b  ", want: Ref{Groups: []string{}, Title: "A", Field: "b"}},
 		{in: "op://A/b", wantErr: true},
-		{in: "kp://onlyone", wantErr: true},
-		{in: "kp://A//b", wantErr: true},
-		{in: "kp://A/b/", wantErr: true},
-		{in: "kp://uuid:abc/password", wantErr: true},
-		{in: "kp://A/%zz", wantErr: true},
+		{in: "kpass://onlyone", wantErr: true},
+		{in: "kpass://A//b", wantErr: true},
+		{in: "kpass://A/b/", wantErr: true},
+		{in: "kpass://uuid:abc/password", wantErr: true},
+		{in: "kpass://A/%zz", wantErr: true},
 	}
 	for _, tt := range tests {
 		got, err := ParseRef(tt.in)
@@ -51,10 +51,10 @@ func TestParseRef(t *testing.T) {
 
 func TestRefStringRoundTrip(t *testing.T) {
 	for _, s := range []string{
-		"kp://Work/Stripe/password",
-		"kp://Stripe/API Key",
-		"kp://Work/a%2Fb/username",
-		"kp://uuid:0123456789abcdef0123456789abcdef/password",
+		"kpass://Work/Stripe/password",
+		"kpass://Stripe/API Key",
+		"kpass://Work/a%2Fb/username",
+		"kpass://uuid:0123456789abcdef0123456789abcdef/password",
 	} {
 		ref, err := ParseRef(s)
 		if err != nil {
@@ -136,22 +136,22 @@ func TestResolve(t *testing.T) {
 		want    string
 		wantErr string
 	}{
-		{ref: "kp://Work/Stripe/password", want: "sk_work"},
-		{ref: "kp://Root/Work/Stripe/password", want: "sk_work"},
-		{ref: "kp://Personal/Stripe/password", want: "sk_personal"},
-		{ref: "kp://Work/Stripe/username", want: "work@example.com"},
-		{ref: "kp://Work/Stripe/UserName", want: "work@example.com"},
-		{ref: "kp://Work/Stripe/API Key", want: "key_work"},
-		{ref: "kp://Work/Stripe/api key", want: "key_work"},
-		{ref: "kp://DB/url", want: "postgres://db"},
-		{ref: "kp://Work/DB/title", want: "DB"},
-		{ref: "kp://Email/notes", want: "line1\nline2"}, // recycle bin copy ignored
-		{ref: "kp://uuid:" + stripeUUID + "/password", want: "sk_work"},
-		{ref: "kp://Stripe/password", wantErr: "matches 2 entries"},
-		{ref: "kp://Nope/password", wantErr: "not found"},
-		{ref: "kp://Work/Stripe/missing", wantErr: "not found"},
-		{ref: "kp://Other/Stripe/password", wantErr: "not found"},
-		{ref: "kp://Recycle Bin/Email/password", wantErr: "not found"},
+		{ref: "kpass://Work/Stripe/password", want: "sk_work"},
+		{ref: "kpass://Root/Work/Stripe/password", want: "sk_work"},
+		{ref: "kpass://Personal/Stripe/password", want: "sk_personal"},
+		{ref: "kpass://Work/Stripe/username", want: "work@example.com"},
+		{ref: "kpass://Work/Stripe/UserName", want: "work@example.com"},
+		{ref: "kpass://Work/Stripe/API Key", want: "key_work"},
+		{ref: "kpass://Work/Stripe/api key", want: "key_work"},
+		{ref: "kpass://DB/url", want: "postgres://db"},
+		{ref: "kpass://Work/DB/title", want: "DB"},
+		{ref: "kpass://Email/notes", want: "line1\nline2"}, // recycle bin copy ignored
+		{ref: "kpass://uuid:" + stripeUUID + "/password", want: "sk_work"},
+		{ref: "kpass://Stripe/password", wantErr: "matches 2 entries"},
+		{ref: "kpass://Nope/password", wantErr: "not found"},
+		{ref: "kpass://Work/Stripe/missing", wantErr: "not found"},
+		{ref: "kpass://Other/Stripe/password", wantErr: "not found"},
+		{ref: "kpass://Recycle Bin/Email/password", wantErr: "not found"},
 	}
 	for _, tt := range tests {
 		ref, err := ParseRef(tt.ref)

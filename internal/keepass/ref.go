@@ -10,8 +10,8 @@ import (
 	"github.com/tobischo/gokeepasslib/v3"
 )
 
-// RefScheme prefixes every secret reference, e.g. kp://Work/Stripe/password.
-const RefScheme = "kp://"
+// RefScheme prefixes every secret reference, e.g. kpass://Work/Stripe/password.
+const RefScheme = "kpass://"
 
 const uuidPrefix = "uuid:"
 
@@ -19,8 +19,8 @@ const uuidPrefix = "uuid:"
 //
 // Text form:
 //
-//	kp://[group/...]/<entry title>/<field>
-//	kp://uuid:<32 hex chars>/<field>
+//	kpass://[group/...]/<entry title>/<field>
+//	kpass://uuid:<32 hex chars>/<field>
 //
 // Group segments are matched against the entry's group path, with or without
 // the database's top-level group (usually "Root"). With no group segments the

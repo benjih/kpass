@@ -22,17 +22,17 @@ const VersionBanner = "kpass-cli"
 const usage = `kpass — inject secrets from a KeePass database
 
 Usage:
-  kpass read   [db flags] [-n] kp://[group/]entry/field
+  kpass read   [db flags] [-n] kpass://[group/]entry/field
   kpass inject [db flags] [-i template] [-o output] [-f]
   kpass run    [db flags] [--env-file FILE]... -- command [args...]
   kpass version
 
 References:
-  kp://Work/Stripe/password     entry "Stripe" in group "Work"
-  kp://Stripe/API Key           custom field, entry found anywhere
-  kp://uuid:<32 hex>/password   entry by UUID
+  kpass://Work/Stripe/password     entry "Stripe" in group "Work"
+  kpass://Stripe/API Key           custom field, entry found anywhere
+  kpass://uuid:<32 hex>/password   entry by UUID
   Fields: title, username, password, url, notes, or any custom field name.
-  Templates use {{ kp://... }} placeholders.
+  Templates use {{ kpass://... }} placeholders.
 
 Database flags (all commands):
   --db PATH        .kdbx file (default $KPASS_DB)
@@ -152,7 +152,7 @@ func cmdRead(args []string, env Env) error {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return errors.New("read takes exactly one kp:// reference")
+		return errors.New("read takes exactly one kpass:// reference")
 	}
 	v, err := resolveString(fs.Arg(0), r)
 	if err != nil {
@@ -246,7 +246,7 @@ func cmdRun(args []string, env Env) error {
 	fs := newFlagSet("run", env)
 	r := dbFlags(fs, env)
 	var envFiles stringList
-	fs.Var(&envFiles, "env-file", "dotenv file whose values may be kp:// references (repeatable)")
+	fs.Var(&envFiles, "env-file", "dotenv file whose values may be kpass:// references (repeatable)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
