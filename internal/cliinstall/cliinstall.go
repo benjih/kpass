@@ -97,6 +97,7 @@ func DefaultBrowserDirs(home string) []string {
 		".config/BraveSoftware/Brave-Browser",
 		".config/microsoft-edge",
 		".config/vivaldi",
+		".config/net.imput.helium",
 		// Not the snap Chromium: its confinement blocks running programs
 		// under ~/.local and connecting to sockets in /run/user/*/app.
 	} {

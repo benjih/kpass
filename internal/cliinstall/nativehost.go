@@ -117,6 +117,8 @@ func browserName(dir string) string {
 		return "Edge"
 	case strings.Contains(dir, "vivaldi"):
 		return "Vivaldi"
+	case strings.Contains(dir, "helium"):
+		return "Helium"
 	}
 	return filepath.Base(dir)
 }

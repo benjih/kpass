@@ -195,3 +195,18 @@ func TestNativeMessageLimits(t *testing.T) {
 		t.Errorf("replies = %+v", r)
 	}
 }
+
+func TestNativeHostNoMatchingLogins(t *testing.T) {
+	sa := &scriptedAgent{reply: func(agent.Request) agent.Response { return agent.Response{OK: true} }}
+	var out bytes.Buffer
+	h := newHarness("", "", "")
+	h.env.Stdin = frames(t, nativeMessage{ID: 1, Type: "logins", URL: "https://no-entry.example/"})
+	h.env.Stdout = &out
+	h.env.Agent = func() (AgentConn, error) { return sa, nil }
+	Main([]string{"native-host"}, h.env)
+	r := readReplies(t, &out)
+	// The extension must treat a missing "logins" key as "no logins".
+	if len(r) != 1 || !r[0].OK || len(r[0].Logins) != 0 {
+		t.Errorf("replies = %+v", r)
+	}
+}

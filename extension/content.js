@@ -16,6 +16,7 @@
 
   const STYLE = `
     :host { all: initial; }
+    [hidden] { display: none !important; }
     .button {
       position: fixed; z-index: 2147483647; width: 22px; height: 22px;
       display: flex; align-items: center; justify-content: center;
@@ -91,6 +92,16 @@
     menu.style.minWidth = `${Math.max(240, r.width)}px`;
   }
 
+  // document.activeElement stops at shadow hosts; follow them down so fields
+  // inside web components are recognised as focused.
+  function deepActiveElement() {
+    let el = document.activeElement;
+    while (el && el.shadowRoot && el.shadowRoot.activeElement) {
+      el = el.shadowRoot.activeElement;
+    }
+    return el;
+  }
+
   function hideAll() {
     button.hidden = true;
     menu.hidden = true;
@@ -124,7 +135,7 @@
     () => {
       // Let a click on our UI land first; it keeps focus via preventDefault.
       setTimeout(() => {
-        if (field && document.activeElement !== field && menu.hidden) {
+        if (field && deepActiveElement() !== field && menu.hidden) {
           hideAll();
         }
       }, 150);
@@ -247,12 +258,13 @@
       return;
     }
     clearMenu();
-    if (reply.logins.length === 0) {
+    const logins = Array.isArray(reply.logins) ? reply.logins : [];
+    if (logins.length === 0) {
       note(`No logins for ${location.hostname} in KPass.`);
       openKPassItem("Open KPass");
       return;
     }
-    for (const login of reply.logins) {
+    for (const login of logins) {
       item(
         (b) => {
           const title = document.createElement("div");
@@ -333,7 +345,7 @@
   }
 
   // A password field may already be focused when we load.
-  if (isPasswordField(document.activeElement)) {
-    showButton(document.activeElement);
+  if (isPasswordField(deepActiveElement())) {
+    showButton(deepActiveElement());
   }
 })();

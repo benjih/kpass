@@ -166,10 +166,7 @@ func (h *nativeHost) handle(req nativeMessage) nativeReply {
 		}
 		reply := fromAgent(resp)
 		reply.Running = true
-		reply.Logins = resp.Logins
-		if reply.OK && reply.Logins == nil {
-			reply.Logins = []keepass.Login{}
-		}
+		reply.Logins = resp.Logins // omitted from the JSON when there are none
 		return reply
 
 	case "fill":
