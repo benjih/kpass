@@ -14,7 +14,7 @@ lint:
 	go vet ./...
 
 test:
-	go test ./internal/args/ ./internal/keepass/ ./internal/version/ ./internal/ ./internal/cli/ ./internal/cliinstall/ ./cmd/kpass-cli/
+	go test ./internal/args/ ./internal/keepass/ ./internal/version/ ./internal/ ./internal/agent/ ./internal/cli/ ./internal/cliinstall/ ./cmd/kpass-cli/
 
 run: generate
 	. scripts/kde-env.sh && go run .

@@ -4,3 +4,4 @@ vendor/
 .flatpak-builder/
 repo/
 /kpass-cli
+/kpass-extension.pem

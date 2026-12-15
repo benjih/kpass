@@ -35,13 +35,19 @@ type Status struct {
 	Installed bool   `json:"installed"`
 	Path      string `json:"path"`
 	Message   string `json:"message"`
+	// Browsers lists where the browser extension's native host is registered.
+	Browsers []string `json:"browsers"`
 }
 
-// Installer manages one bundled-binary → destination installation.
+// Installer manages one bundled-binary → destination installation, plus the
+// browser native messaging registrations that point at it.
 type Installer struct {
 	Source         string // bundled CLI binary
 	Dest           string // install location on the host
 	DisabledMarker string // presence of this file means the user opted out
+	// BrowserDirs are browser profile roots (e.g. ~/.config/google-chrome).
+	// The native host is registered in each one that exists.
+	BrowserDirs []string
 
 	mu sync.Mutex
 }
@@ -72,7 +78,28 @@ func Default() *Installer {
 		Source:         src,
 		Dest:           filepath.Join(home, ".local", "bin", "kpass"),
 		DisabledMarker: filepath.Join(cfg, "kpass", "cli-install-disabled"),
+		BrowserDirs:    DefaultBrowserDirs(home),
 	}
+}
+
+// DefaultBrowserDirs lists the Chromium-family profile roots on Linux. Note
+// that $XDG_CONFIG_HOME inside the Flatpak is app-private, so these are
+// spelled out relative to the real home directory.
+func DefaultBrowserDirs(home string) []string {
+	var dirs []string
+	for _, rel := range []string{
+		".config/google-chrome",
+		".config/google-chrome-beta",
+		".config/google-chrome-unstable",
+		".config/chromium",
+		".config/BraveSoftware/Brave-Browser",
+		".config/microsoft-edge",
+		".config/vivaldi",
+		"snap/chromium/common/chromium",
+	} {
+		dirs = append(dirs, filepath.Join(home, rel))
+	}
+	return dirs
 }
 
 var (
@@ -100,7 +127,7 @@ func (i *Installer) Sync() Status {
 	if !i.Enabled() {
 		return i.statusLocked(nil)
 	}
-	return i.statusLocked(i.install())
+	return i.statusLocked(i.installAll())
 }
 
 // SetEnabled records the user's choice and installs or removes the CLI.
@@ -111,7 +138,7 @@ func (i *Installer) SetEnabled(enabled bool) Status {
 		if err := os.Remove(i.DisabledMarker); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return i.statusLocked(err)
 		}
-		return i.statusLocked(i.install())
+		return i.statusLocked(i.installAll())
 	}
 	if err := os.MkdirAll(filepath.Dir(i.DisabledMarker), 0o755); err != nil {
 		return i.statusLocked(err)
@@ -119,6 +146,7 @@ func (i *Installer) SetEnabled(enabled bool) Status {
 	if err := os.WriteFile(i.DisabledMarker, nil, 0o644); err != nil {
 		return i.statusLocked(err)
 	}
+	i.unregisterNativeHosts()
 	return i.statusLocked(i.uninstall())
 }
 
@@ -131,6 +159,16 @@ func (i *Installer) Status() Status {
 
 // ErrConflict means the destination exists and is not a kpass CLI binary.
 var ErrConflict = errors.New("exists and was not installed by KPass; leaving it alone")
+
+// installAll installs the CLI, then registers it as the browser extension's
+// native host. Registration only happens once the binary is ours, so a
+// manifest never points at someone else's file.
+func (i *Installer) installAll() error {
+	if err := i.install(); err != nil {
+		return err
+	}
+	return i.registerNativeHosts()
+}
 
 func (i *Installer) install() error {
 	want, err := os.ReadFile(i.Source)
@@ -199,6 +237,7 @@ func (i *Installer) statusLocked(err error) Status {
 		Path:      tildePath(i.Dest),
 	}
 	st.Installed = isOurs(i.Dest)
+	st.Browsers = i.registeredBrowsers()
 	switch {
 	case errors.Is(err, ErrConflict):
 		st.Message = fmt.Sprintf("%s %v", st.Path, err)
@@ -209,6 +248,9 @@ func (i *Installer) statusLocked(err error) Status {
 	case st.Installed:
 		st.Message = fmt.Sprintf("Installed at %s. Make sure %s is on your PATH.",
 			st.Path, filepath.Dir(st.Path))
+		if len(st.Browsers) > 0 {
+			st.Message += " Browser extension support is set up for " + strings.Join(st.Browsers, ", ") + "."
+		}
 	case fileExists(i.Dest):
 		st.Message = fmt.Sprintf("%s %v", st.Path, ErrConflict)
 	}

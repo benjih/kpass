@@ -181,3 +181,73 @@ func assertNoTempFiles(t *testing.T, dir string) {
 		}
 	}
 }
+
+func withBrowsers(t *testing.T, i *Installer) (chrome, brave, absent string) {
+	t.Helper()
+	root := filepath.Dir(filepath.Dir(filepath.Dir(i.Dest))) // .../home
+	chrome = filepath.Join(root, ".config", "google-chrome")
+	brave = filepath.Join(root, ".config", "BraveSoftware", "Brave-Browser")
+	absent = filepath.Join(root, ".config", "chromium")
+	os.MkdirAll(chrome, 0o755)
+	os.MkdirAll(brave, 0o755)
+	i.BrowserDirs = []string{chrome, brave, absent}
+	return
+}
+
+func TestNativeHostRegistration(t *testing.T) {
+	i := newInstaller(t)
+	chrome, brave, absent := withBrowsers(t, i)
+
+	st := i.Sync()
+	if !st.Installed || strings.Join(st.Browsers, ",") != "Chrome,Brave" {
+		t.Fatalf("status = %+v", st)
+	}
+	for _, dir := range []string{chrome, brave} {
+		b, err := os.ReadFile(manifestPath(dir))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{`"name": "com.benjih.kpass"`, `"path": "` + i.Dest + `"`, "chrome-extension://" + ExtensionID + "/", `"type": "stdio"`} {
+			if !strings.Contains(string(b), want) {
+				t.Errorf("%s missing %s:\n%s", dir, want, b)
+			}
+		}
+	}
+	if _, err := os.Stat(absent); !os.IsNotExist(err) {
+		t.Error("created a profile directory for a browser that isn't installed")
+	}
+
+	i.SetEnabled(false)
+	for _, dir := range []string{chrome, brave} {
+		if _, err := os.Stat(manifestPath(dir)); !os.IsNotExist(err) {
+			t.Errorf("manifest in %s not removed on opt-out", dir)
+		}
+	}
+}
+
+func TestNativeHostLeavesForeignManifests(t *testing.T) {
+	i := newInstaller(t)
+	chrome, _, _ := withBrowsers(t, i)
+	path := manifestPath(chrome)
+	os.MkdirAll(filepath.Dir(path), 0o755)
+	foreign := []byte(`{"name":"something.else","path":"/opt/x"}`)
+	os.WriteFile(path, foreign, 0o644)
+
+	i.Sync()
+	i.SetEnabled(false)
+	if got, _ := os.ReadFile(path); !bytes.Equal(got, foreign) {
+		t.Error("foreign manifest was modified")
+	}
+}
+
+func TestNativeHostNotRegisteredForForeignBinary(t *testing.T) {
+	i := newInstaller(t)
+	chrome, _, _ := withBrowsers(t, i)
+	os.MkdirAll(filepath.Dir(i.Dest), 0o755)
+	os.WriteFile(i.Dest, []byte("#!/bin/sh\n"), 0o755)
+
+	i.Sync()
+	if _, err := os.Stat(manifestPath(chrome)); !os.IsNotExist(err) {
+		t.Error("registered a native host pointing at a binary we don't own")
+	}
+}

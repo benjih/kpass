@@ -58,6 +58,8 @@ type Env struct {
 	Exec func(argv0 string, argv []string, env []string) error
 	// Agent connects to the running KPass app; nil disables it.
 	Agent func() (AgentConn, error)
+	// Open hands a URL to the desktop (xdg-open), used to launch KPass.
+	Open func(url string) error
 }
 
 // AgentConn is a connection to the running KPass app.
@@ -67,6 +69,16 @@ type AgentConn interface {
 }
 
 func dialAgent() (AgentConn, error) { return agent.Dial() }
+
+func xdgOpen(u string) error {
+	cmd := exec.Command("xdg-open", u)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, nil, nil // keep the native messaging pipe clean
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go cmd.Wait()
+	return nil
+}
 
 // DefaultEnv wires the CLI to the real process.
 func DefaultEnv() Env {
@@ -79,6 +91,7 @@ func DefaultEnv() Env {
 		Password: promptPassword,
 		Exec:     syscall.Exec,
 		Agent:    dialAgent,
+		Open:     xdgOpen,
 	}
 }
 
@@ -95,6 +108,9 @@ func Main(args []string, env Env) int {
 }
 
 func run(args []string, env Env) error {
+	if isNativeHostInvocation(args) {
+		return cmdNativeHost(env)
+	}
 	if len(args) == 0 {
 		fmt.Fprint(env.Stderr, usage)
 		return errors.New("no command given")
@@ -107,6 +123,8 @@ func run(args []string, env Env) error {
 		return cmdInject(rest, env)
 	case "run":
 		return cmdRun(rest, env)
+	case "native-host":
+		return cmdNativeHost(env)
 	case "version", "--version", "-v":
 		fmt.Fprintln(env.Stdout, VersionBanner, version.String())
 		return nil
