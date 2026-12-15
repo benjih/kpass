@@ -130,6 +130,12 @@ Kirigami.ScrollablePage {
         }
     }
 
+    onHostFilterChanged: {
+        if (hostFilter !== "") {
+            searchField.text = hostFilter
+        }
+    }
+
     // Keyboard shortcuts for quick copy on the currently focused/highlighted entry
     Shortcut {
         sequences: [StandardKey.Copy]

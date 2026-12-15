@@ -27,7 +27,12 @@ int goDeleteAttachment(int index, const char *filename);
 char *goGeneratePassword(int length, int lowercase, int uppercase, int numbers, int symbols);
 char *goCliToolStatusJSON();
 char *goSetCliToolEnabled(int enabled);
+void goRespondApproval(int id, int allow, int remember);
 }
+
+// The single DatabaseManager instance, used to deliver agent requests (which
+// arrive on Go goroutines) to QML on the Qt thread.
+static DatabaseManager *g_instance = nullptr;
 
 // takeJsonObject parses a JSON object returned by Go into a QVariantMap and
 // frees the C string.
@@ -100,6 +105,56 @@ static QStringList parseGroupsJson(const char *json)
 DatabaseManager::DatabaseManager(QObject *parent)
     : QObject(parent)
 {
+    g_instance = this;
+}
+
+DatabaseManager::~DatabaseManager()
+{
+    if (g_instance == this) {
+        g_instance = nullptr;
+    }
+}
+
+void DatabaseManager::respondApproval(int id, bool allow, bool remember)
+{
+    goRespondApproval(id, allow ? 1 : 0, remember ? 1 : 0);
+}
+
+// The kpass* functions below are called from Go on agent goroutines. They
+// copy their arguments and queue the signal emission onto the Qt thread.
+
+extern "C" void kpassRequestApproval(int id, const char *json)
+{
+    if (!g_instance) {
+        goRespondApproval(id, 0, 0);
+        return;
+    }
+    const QVariantMap request = QJsonDocument::fromJson(QByteArray(json)).object().toVariantMap();
+    DatabaseManager *target = g_instance;
+    QMetaObject::invokeMethod(
+        target, [target, id, request]() { emit target->approvalRequested(id, request); },
+        Qt::QueuedConnection);
+}
+
+extern "C" void kpassCancelApproval(int id)
+{
+    if (!g_instance) {
+        return;
+    }
+    DatabaseManager *target = g_instance;
+    QMetaObject::invokeMethod(
+        target, [target, id]() { emit target->approvalCancelled(id); }, Qt::QueuedConnection);
+}
+
+extern "C" void kpassRequestShow(const char *host)
+{
+    if (!g_instance) {
+        return;
+    }
+    const QString h = QString::fromUtf8(host);
+    DatabaseManager *target = g_instance;
+    QMetaObject::invokeMethod(
+        target, [target, h]() { emit target->showRequested(h); }, Qt::QueuedConnection);
 }
 
 // refreshFromGo re-fetches all mutable state from the Go side and emits the

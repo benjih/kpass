@@ -37,6 +37,11 @@ func (m *Manager) Groups() []string {
 	return m.groups
 }
 
+// FilePath is the path of the open database, or "" if none is open.
+func (m *Manager) FilePath() string {
+	return m.filePath
+}
+
 func (m *Manager) IsOpen() bool {
 	return m.db != nil
 }

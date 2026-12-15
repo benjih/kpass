@@ -75,7 +75,11 @@ References are `kpass://[group/...]/<entry title>/<field>`:
 
 `run` also resolves references in inherited environment variables. Values in `--env-file` can be a bare reference or contain `{{ }}` placeholders, and later files override earlier ones.
 
-The master password is read from the terminal, not stdin, so templates can be piped in. Use `--keyfile` or `$KPASS_KEYFILE` for key-file databases.
+**Unlocking.** If KPass is running with your database unlocked, `kpass` gets secrets from the app, and KPass asks you to allow each request. All references in one template or env file are approved together in a single prompt. You can tick "Don't ask again" to stop the prompts until the database is closed. A denial is final: the CLI doesn't fall back to asking for your password.
+
+If KPass isn't running or is locked, `kpass` opens the database itself (`--db` or `$KPASS_DB`) and asks for the master password on the terminal, not stdin, so templates can still be piped in. Use `--keyfile` or `$KPASS_KEYFILE` for key-file databases. To skip the app entirely, pass `--no-agent` or set `KPASS_NO_AGENT=1`.
+
+The app listens on a Unix socket only you can access: `$XDG_RUNTIME_DIR/app/com.benjih.KPass/agent.sock` for the Flatpak, `$XDG_RUNTIME_DIR/kpass/agent.sock` otherwise.
 
 **Installation.** The Flatpak bundles a static, Qt-free build and copies it to `~/.local/bin/kpass` each time KPass starts. It runs on the host, so `kpass run` launches your real toolchain rather than something inside the sandbox. KPass only overwrites that path if the file there is a kpass CLI it recognises from the binary's Go build info; anything else is left alone. You can turn installation off from **Command-line Tool** on the start screen, which also removes the binary. Uninstalling the Flatpak leaves `~/.local/bin/kpass` behind, so delete it by hand. Make sure `~/.local/bin` is on your `PATH`.
 
@@ -92,6 +96,7 @@ qml/                     Qt Quick Controls / Kirigami UI
 cmd/kpass-cli/           Command-line tool entry (pure Go, no Qt)
 internal/cli/            kpass:// templates, env files, read/inject/run
 internal/cliinstall/     Copies the CLI out of the Flatpak on launch
+internal/agent/          Socket the app serves secrets on (CLI, browser)
 main.go                  Application entry
 ```
 

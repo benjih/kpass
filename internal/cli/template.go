@@ -24,6 +24,9 @@ var templateRef = regexp.MustCompile(`\{\{\s*(kpass://[^{}]*?)\s*\}\}`)
 // Render replaces every {{ kpass://... }} placeholder in tpl with its resolved
 // value. It fails on the first reference that cannot be parsed or resolved.
 func Render(tpl string, r Resolver) (string, error) {
+	if err := prefetch(r, templateRefs(tpl)); err != nil {
+		return "", err
+	}
 	var firstErr error
 	out := templateRef.ReplaceAllStringFunc(tpl, func(m string) string {
 		if firstErr != nil {
@@ -58,6 +61,46 @@ func resolveValue(v string, r Resolver) (string, error) {
 		return resolveString(v, r)
 	}
 	return Render(v, r)
+}
+
+// prefetcher is implemented by resolvers that can resolve many references in
+// one request (one approval prompt in the app instead of one per reference).
+type prefetcher interface {
+	Prefetch([]keepass.Ref) error
+}
+
+// prefetch parses every reference up front, so a typo fails before anything
+// is resolved, and hands them to r in one batch if it supports that.
+func prefetch(r Resolver, raws []string) error {
+	refs := make([]keepass.Ref, 0, len(raws))
+	for _, raw := range raws {
+		ref, err := keepass.ParseRef(raw)
+		if err != nil {
+			return err
+		}
+		refs = append(refs, ref)
+	}
+	if p, ok := r.(prefetcher); ok && len(refs) > 0 {
+		return p.Prefetch(refs)
+	}
+	return nil
+}
+
+// templateRefs returns the references in tpl's {{ }} placeholders.
+func templateRefs(tpl string) []string {
+	var raws []string
+	for _, m := range templateRef.FindAllStringSubmatch(tpl, -1) {
+		raws = append(raws, m[1])
+	}
+	return raws
+}
+
+// valueRefs returns the references in an environment value (see resolveValue).
+func valueRefs(v string) []string {
+	if strings.HasPrefix(v, keepass.RefScheme) {
+		return []string{v}
+	}
+	return templateRefs(v)
 }
 
 // EnvVar is one KEY=VALUE pair from an env file.

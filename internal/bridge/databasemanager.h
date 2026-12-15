@@ -37,6 +37,7 @@ class DatabaseManager : public QObject
 
 public:
     explicit DatabaseManager(QObject *parent = nullptr);
+    ~DatabaseManager() override;
 
     // openDatabase unlocks the .kdbx file at path with password.
     // path may be a local file path or a QML file:// URL — both are handled.
@@ -98,10 +99,25 @@ public:
     // (~/.local/bin/kpass), applies it immediately, and returns the new status.
     Q_INVOKABLE QVariantMap setCliToolEnabled(bool enabled);
 
+    // respondApproval answers an approvalRequested signal. remember skips
+    // future prompts of the same kind until the database is closed.
+    Q_INVOKABLE void respondApproval(int id, bool allow, bool remember);
+
     // lastError returns the cached error string (see Q_PROPERTY above).
     Q_INVOKABLE QString lastError() const;
 
 signals:
+    // approvalRequested asks the user to allow an agent request (CLI or
+    // browser extension). request has keys title, lines, rememberLabel.
+    // Answer with respondApproval(id, ...).
+    void approvalRequested(int id, const QVariantMap &request);
+
+    // approvalCancelled withdraws request id (it timed out).
+    void approvalCancelled(int id);
+
+    // showRequested asks the window to come forward, filtered to host.
+    void showRequested(const QString &host);
+
     void entriesChanged();
     void groupsChanged();
     void lastErrorChanged();

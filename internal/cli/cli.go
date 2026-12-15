@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/benjih/kpass/internal/agent"
 	"github.com/benjih/kpass/internal/keepass"
 	"github.com/benjih/kpass/internal/version"
 )
@@ -34,11 +35,15 @@ References:
   Fields: title, username, password, url, notes, or any custom field name.
   Templates use {{ kpass://... }} placeholders.
 
-Database flags (all commands):
-  --db PATH        .kdbx file (default $KPASS_DB)
-  --keyfile PATH   key file   (default $KPASS_KEYFILE)
+Secrets come from the KPass app when it is running with the database
+unlocked; you approve each request there. Otherwise kpass opens the
+database itself and asks for the master password on the terminal.
 
-The master password is read from the terminal.
+Database flags (all commands):
+  --db PATH        .kdbx file (default $KPASS_DB); with the app running,
+                   it is only used if the app has a different file open
+  --keyfile PATH   key file   (default $KPASS_KEYFILE)
+  --no-agent       never use the KPass app ($KPASS_NO_AGENT=1)
 `
 
 // Env is the process environment the CLI runs with; swapped out in tests.
@@ -51,7 +56,17 @@ type Env struct {
 	Password func(dbPath string) (string, error)
 	// Exec replaces the current process; see syscall.Exec.
 	Exec func(argv0 string, argv []string, env []string) error
+	// Agent connects to the running KPass app; nil disables it.
+	Agent func() (AgentConn, error)
 }
+
+// AgentConn is a connection to the running KPass app.
+type AgentConn interface {
+	Do(agent.Request) (agent.Response, error)
+	Close() error
+}
+
+func dialAgent() (AgentConn, error) { return agent.Dial() }
 
 // DefaultEnv wires the CLI to the real process.
 func DefaultEnv() Env {
@@ -63,6 +78,7 @@ func DefaultEnv() Env {
 		Environ:  os.Environ,
 		Password: promptPassword,
 		Exec:     syscall.Exec,
+		Agent:    dialAgent,
 	}
 }
 
@@ -102,11 +118,12 @@ func run(args []string, env Env) error {
 	}
 }
 
-// dbFlags registers --db/--keyfile and returns a lazily-opened resolver.
+// dbFlags registers --db/--keyfile/--no-agent and returns a lazy resolver.
 func dbFlags(fs *flag.FlagSet, env Env) *lazyResolver {
-	lr := &lazyResolver{env: env}
+	lr := &lazyResolver{env: env, client: fs.Name()}
 	fs.StringVar(&lr.dbPath, "db", env.Getenv("KPASS_DB"), "path to the .kdbx database")
 	fs.StringVar(&lr.keyFile, "keyfile", env.Getenv("KPASS_KEYFILE"), "path to a KeePass key file")
+	fs.BoolVar(&lr.noAgent, "no-agent", env.Getenv("KPASS_NO_AGENT") != "", "don't use the running KPass app")
 	return lr
 }
 
@@ -116,32 +133,153 @@ func newFlagSet(name string, env Env) *flag.FlagSet {
 	return fs
 }
 
-// lazyResolver opens the database (prompting for the password) only when the
-// first reference needs resolving, so templates without references never
-// prompt.
+// lazyResolver resolves references through the running KPass app when it
+// has the database unlocked, otherwise by opening the database directly
+// (prompting for the password). Nothing happens until the first reference
+// needs resolving, so templates without references never prompt.
 type lazyResolver struct {
 	env     Env
+	client  string // shown in the app's approval prompt
 	dbPath  string
 	keyFile string
-	m       *keepass.Manager
+	noAgent bool
+
+	m     *keepass.Manager
+	cache map[string]string
+}
+
+// Prefetch resolves refs in one go, so the app shows a single approval
+// prompt for a whole template or env file.
+func (l *lazyResolver) Prefetch(refs []keepass.Ref) error {
+	var todo []keepass.Ref
+	seen := map[string]bool{}
+	for _, r := range refs {
+		k := r.String()
+		if _, ok := l.cache[k]; ok || seen[k] {
+			continue
+		}
+		seen[k] = true
+		todo = append(todo, r)
+	}
+	if len(todo) == 0 {
+		return nil
+	}
+	if l.cache == nil {
+		l.cache = map[string]string{}
+	}
+
+	if l.m == nil {
+		values, err := l.viaAgent(todo)
+		if err == nil {
+			for i, r := range todo {
+				l.cache[r.String()] = values[i]
+			}
+			return nil
+		}
+		if !errors.Is(err, errAgentUnavailable) {
+			return err
+		}
+		if err := l.open(); err != nil {
+			return err
+		}
+	}
+	for _, r := range todo {
+		v, err := l.m.Resolve(r)
+		if err != nil {
+			return err
+		}
+		l.cache[r.String()] = v
+	}
+	return nil
 }
 
 func (l *lazyResolver) Resolve(ref keepass.Ref) (string, error) {
-	if l.m == nil {
-		if l.dbPath == "" {
-			return "", errors.New("no database given: pass --db or set KPASS_DB")
-		}
-		password, err := l.env.Password(l.dbPath)
-		if err != nil {
-			return "", err
-		}
-		m := keepass.NewManager()
-		if !m.OpenWithKeyFile(l.dbPath, password, l.keyFile) {
-			return "", fmt.Errorf("opening %s: %s", l.dbPath, m.LastError())
-		}
-		l.m = m
+	if err := l.Prefetch([]keepass.Ref{ref}); err != nil {
+		return "", err
 	}
-	return l.m.Resolve(ref)
+	return l.cache[ref.String()], nil
+}
+
+// errAgentUnavailable means "fall back to opening the database directly".
+var errAgentUnavailable = errors.New("agent unavailable")
+
+func (l *lazyResolver) viaAgent(refs []keepass.Ref) ([]string, error) {
+	if l.noAgent || l.env.Agent == nil {
+		return nil, errAgentUnavailable
+	}
+	c, err := l.env.Agent()
+	if err != nil {
+		return nil, l.unavailable("KPass is not running")
+	}
+	defer c.Close()
+
+	st, err := c.Do(agent.Request{Op: agent.OpStatus})
+	if err != nil || !st.OK {
+		return nil, l.unavailable("KPass is not responding")
+	}
+	if !st.Unlocked {
+		return nil, l.unavailable("KPass is locked")
+	}
+	if l.dbPath != "" && !sameFile(l.dbPath, st.DB) {
+		// The app has a different database open than the one asked for.
+		return nil, errAgentUnavailable
+	}
+
+	raw := make([]string, len(refs))
+	for i, r := range refs {
+		raw[i] = r.String()
+	}
+	resp, err := c.Do(agent.Request{Op: agent.OpResolve, Client: l.client, Refs: raw})
+	if err != nil {
+		return nil, err
+	}
+	if err := resp.Err(); err != nil {
+		if agent.IsCode(err, agent.CodeLocked) {
+			return nil, l.unavailable("KPass is locked")
+		}
+		return nil, err
+	}
+	if len(resp.Values) != len(refs) {
+		return nil, errors.New("agent returned the wrong number of values")
+	}
+	return resp.Values, nil
+}
+
+// unavailable falls back to the database when one was given, and otherwise
+// explains how to proceed.
+func (l *lazyResolver) unavailable(why string) error {
+	if l.dbPath != "" {
+		return errAgentUnavailable
+	}
+	return fmt.Errorf("%s: unlock your database in KPass, or pass --db / set KPASS_DB", why)
+}
+
+func (l *lazyResolver) open() error {
+	if l.dbPath == "" {
+		return errors.New("no database given: pass --db or set KPASS_DB")
+	}
+	password, err := l.env.Password(l.dbPath)
+	if err != nil {
+		return err
+	}
+	m := keepass.NewManager()
+	if !m.OpenWithKeyFile(l.dbPath, password, l.keyFile) {
+		return fmt.Errorf("opening %s: %s", l.dbPath, m.LastError())
+	}
+	l.m = m
+	return nil
+}
+
+func sameFile(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	if filepath.Clean(a) == filepath.Clean(b) {
+		return true
+	}
+	ai, err1 := os.Stat(a)
+	bi, err2 := os.Stat(b)
+	return err1 == nil && err2 == nil && os.SameFile(ai, bi)
 }
 
 func cmdRead(args []string, env Env) error {
@@ -294,6 +432,14 @@ func buildEnv(base []string, envFiles []string, r Resolver) ([]string, error) {
 		for _, v := range vars {
 			set(v.Key, v.Value)
 		}
+	}
+
+	var raws []string
+	for _, k := range keys {
+		raws = append(raws, valueRefs(vals[k])...)
+	}
+	if err := prefetch(r, raws); err != nil {
+		return nil, err
 	}
 
 	out := make([]string, 0, len(keys))

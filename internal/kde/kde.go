@@ -107,6 +107,7 @@ func IconSharePaths() []string {
 func SetupUI(initialFilePath, initialFillHost string) {
 	engine := qml.NewQQmlApplicationEngine()
 	engine.RootContext().SetContextProperty("databaseManager", bridge.NewDatabaseManager())
+	bridge.StartAgent()
 
 	root := internal.ProjectRoot()
 	engine.RootContext().SetContextProperty2(

@@ -39,6 +39,7 @@ func goOpenDatabase(path *C.char, password *C.char) C.int {
 	mu.Lock()
 	defer mu.Unlock()
 	ok := manager.Open(C.GoString(path), C.GoString(password))
+	forgetAgentApprovals() // approvals never carry over to another database
 	if ok {
 		return 1
 	}
@@ -52,6 +53,7 @@ func goCloseDatabase() {
 	mu.Lock()
 	defer mu.Unlock()
 	manager.Close()
+	forgetAgentApprovals()
 }
 
 // goGetEntriesJSON returns all entries in the open database as a JSON array.

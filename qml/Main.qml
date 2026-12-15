@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -16,6 +17,8 @@ Kirigami.ApplicationWindow {
     property string currentGroup: ""
     property bool databaseOpen: false
     property int activeEntryIndex: -1
+    // Host to filter entries by, from a kpass://fill link or the browser extension.
+    property string fillHost: initialFillHost
 
     Settings {
         id: settings
@@ -38,6 +41,45 @@ Kirigami.ApplicationWindow {
             files.pop()
         }
         settings.recentFiles = JSON.stringify(files)
+    }
+
+    function bringToFront() {
+        if (root.visibility === Window.Minimized || !root.visible) {
+            root.showNormal()
+        }
+        root.raise()
+        root.requestActivate()
+    }
+
+    // Requests from the command-line tool and browser extension (agent socket).
+    Connections {
+        target: databaseManager
+        function onApprovalRequested(id, request) {
+            approvalDialog.ask(id, request)
+            root.bringToFront()
+        }
+        function onApprovalCancelled(id) {
+            if (approvalDialog.requestId === id) {
+                approvalDialog.requestId = -1
+                approvalDialog.close()
+            }
+        }
+        function onShowRequested(host) {
+            if (host !== "") {
+                // Reassign so the entries page reacts even if the host repeats.
+                root.fillHost = ""
+                root.fillHost = host
+            }
+            root.bringToFront()
+        }
+    }
+
+    ApprovalDialog {
+        id: approvalDialog
+        parent: root.overlay
+        onAnswered: function(id, allow, remember) {
+            databaseManager.respondApproval(id, allow, remember)
+        }
     }
 
     globalDrawer: drawer
@@ -174,7 +216,7 @@ Kirigami.ApplicationWindow {
         EntriesPage {
             currentGroup: root.currentGroup
             entries: databaseManager.entries
-            hostFilter: initialFillHost
+            hostFilter: root.fillHost
             selectedOriginalIndex: pageStack.depth > 1 ? root.activeEntryIndex : -1
 
             onEntrySelected: function(index, entryData) {
