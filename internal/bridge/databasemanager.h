@@ -26,7 +26,7 @@ class DatabaseManager : public QObject
     Q_OBJECT
 
     // Live list of all entries in the open database. Each entry is a QVariantMap
-    // with keys: group, title, username, uuid, password, url, notes.
+    // with keys: group, title, username, uuid, password, url, notes, hasTotp, totpSecret.
     Q_PROPERTY(QVariantList entries READ entries NOTIFY entriesChanged)
 
     // Flat, deduplicated list of group names present in the open database.
@@ -56,7 +56,8 @@ public:
     // addEntry creates a new entry in group (or the root group if empty) in
     // the in-memory database. Call saveDatabase() afterward to persist to disk.
     Q_INVOKABLE bool addEntry(const QString &group, const QString &title, const QString &username,
-                              const QString &password, const QString &url, const QString &notes);
+                              const QString &password, const QString &url, const QString &notes,
+                              const QString &totp);
 
     // deleteEntry removes the entry at index from the in-memory database.
     // Call saveDatabase() afterward to persist the change to disk.
@@ -65,7 +66,12 @@ public:
     // updateEntry overwrites the editable fields of the entry at index.
     // Call saveDatabase() afterward to persist the change to disk.
     Q_INVOKABLE void updateEntry(int index, const QString &title, const QString &username,
-                                 const QString &password, const QString &url, const QString &notes);
+                                 const QString &password, const QString &url, const QString &notes,
+                                 const QString &totp);
+
+    // totpCode returns the current authenticator code for the entry at index as
+    // a map with keys code, remaining, and period, or error on failure.
+    Q_INVOKABLE QVariantMap totpCode(int index);
 
     // copyToClipboard writes text to the system clipboard.
     // The Go layer handles the 10-second auto-clear timer.

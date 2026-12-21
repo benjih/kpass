@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/tobischo/gokeepasslib/v3"
 )
@@ -92,6 +93,7 @@ var fieldAliases = map[string][]string{
 	"password": {"Password"},
 	"url":      {"URL"},
 	"notes":    {"Notes"},
+	"totp":     {"totp"},
 }
 
 // Resolve returns the value of the field ref points at. It fails if the
@@ -138,6 +140,17 @@ func (m *Manager) Resolve(ref Ref) (string, error) {
 	}
 
 	entry := matches[0]
+	if strings.EqualFold(ref.Field, "totp") {
+		cfg, _, ok := parseEntryTOTP(*entry)
+		if !ok {
+			return "", fmt.Errorf("%s: field %q %w", ref, ref.Field, ErrNotFound)
+		}
+		code, err := generateTOTP(cfg, time.Now())
+		if err != nil {
+			return "", err
+		}
+		return code.Code, nil
+	}
 	keys, ok := fieldAliases[strings.ToLower(ref.Field)]
 	if !ok {
 		keys = []string{ref.Field}

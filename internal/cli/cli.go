@@ -32,7 +32,7 @@ References:
   kpass://Work/Stripe/password     entry "Stripe" in group "Work"
   kpass://Stripe/API Key           custom field, entry found anywhere
   kpass://uuid:<32 hex>/password   entry by UUID
-  Fields: title, username, password, url, notes, or any custom field name.
+  Fields: title, username, password, url, notes, totp, or any custom field name.
   Templates use {{ kpass://... }} placeholders.
 
 Secrets come from the KPass app when it is running with the database

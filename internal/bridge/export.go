@@ -57,7 +57,7 @@ func goCloseDatabase() {
 }
 
 // goGetEntriesJSON returns all entries in the open database as a JSON array.
-// Each element carries: group, title, username, uuid, password, url, notes, attachments.
+// Each element carries: group, title, username, uuid, password, url, notes, attachments, hasTotp, totpSecret.
 // The caller owns the returned C string and must free it with goFreeString.
 //
 //export goGetEntriesJSON
@@ -73,6 +73,8 @@ func goGetEntriesJSON() *C.char {
 		URL         string   `json:"url"`
 		Notes       string   `json:"notes"`
 		Attachments []string `json:"attachments"`
+		HasTOTP     bool     `json:"hasTotp"`
+		TOTPSecret  string   `json:"totpSecret"`
 	}
 	dtos := make([]entryDTO, len(manager.Entries()))
 	for i, e := range manager.Entries() {
@@ -89,6 +91,8 @@ func goGetEntriesJSON() *C.char {
 			URL:         e.URL,
 			Notes:       e.Notes,
 			Attachments: names,
+			HasTOTP:     e.HasTOTP,
+			TOTPSecret:  e.TOTPSecret,
 		}
 	}
 	return C.CString(string(marshalJSON(dtos)))
@@ -130,11 +134,11 @@ func goGetLastError() *C.char {
 // in-memory database. Returns 1 on success, 0 on failure.
 //
 //export goAddEntry
-func goAddEntry(group, title, username, password, url, notes *C.char) C.int {
+func goAddEntry(group, title, username, password, url, notes, totp *C.char) C.int {
 	mu.Lock()
 	defer mu.Unlock()
 	if manager.AddEntry(C.GoString(group), C.GoString(title), C.GoString(username),
-		C.GoString(password), C.GoString(url), C.GoString(notes)) {
+		C.GoString(password), C.GoString(url), C.GoString(notes), C.GoString(totp)) {
 		return 1
 	}
 	return 0
@@ -157,14 +161,33 @@ func goDeleteEntry(index C.int) C.int {
 // Returns 1 on success, 0 if the index is out of range.
 //
 //export goUpdateEntry
-func goUpdateEntry(index C.int, title, username, password, url, notes *C.char) C.int {
+func goUpdateEntry(index C.int, title, username, password, url, notes, totp *C.char) C.int {
 	mu.Lock()
 	defer mu.Unlock()
 	if manager.UpdateEntry(int(index), C.GoString(title), C.GoString(username),
-		C.GoString(password), C.GoString(url), C.GoString(notes)) {
+		C.GoString(password), C.GoString(url), C.GoString(notes), C.GoString(totp)) {
 		return 1
 	}
 	return 0
+}
+
+// goTotpCodeJSON returns the current TOTP code for the entry at index as JSON
+// with keys code, remaining, and period. On error it returns {"error":"..."}.
+// The caller owns the returned C string and must free it with goFreeString.
+//
+//export goTotpCodeJSON
+func goTotpCodeJSON(index C.int) *C.char {
+	mu.Lock()
+	defer mu.Unlock()
+	code, err := manager.TOTPCode(int(index))
+	if err != nil {
+		return C.CString(string(marshalJSON(map[string]string{"error": err.Error()})))
+	}
+	return C.CString(string(marshalJSON(map[string]any{
+		"code":      code.Code,
+		"remaining": code.Remaining,
+		"period":    code.Period,
+	})))
 }
 
 // goSaveDatabase flushes the current in-memory state to the original .kdbx file.

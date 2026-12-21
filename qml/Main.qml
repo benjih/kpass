@@ -232,7 +232,9 @@ Kirigami.ApplicationWindow {
                     entryUrl: entryData.url,
                     entryNotes: entryData.notes,
                     entryIcon: entryData.icon,
-                    entryAttachments: entryData.attachments || []
+                    entryAttachments: entryData.attachments || [],
+                    entryHasTotp: !!entryData.hasTotp,
+                    entryTotpSecret: entryData.totpSecret || ""
                 }))
             }
 
@@ -270,8 +272,8 @@ Kirigami.ApplicationWindow {
     Component {
         id: detailsPageComponent
         DetailsPage {
-            onEntryUpdated: function(index, title, username, password, url, notes) {
-                databaseManager.updateEntry(index, title, username, password, url, notes)
+            onEntryUpdated: function(index, title, username, password, url, notes, totp) {
+                databaseManager.updateEntry(index, title, username, password, url, notes, totp)
             }
 
             onEntryDeleted: function(index) {
@@ -291,8 +293,8 @@ Kirigami.ApplicationWindow {
     Component {
         id: addEntryPageComponent
         AddEntryPage {
-            onEntryCreated: function(group, title, username, password, url, notes) {
-                if (databaseManager.addEntry(group, title, username, password, url, notes)) {
+            onEntryCreated: function(group, title, username, password, url, notes, totp) {
+                if (databaseManager.addEntry(group, title, username, password, url, notes, totp)) {
                     pageStack.pop()
                     showPassiveNotification(Tr.i18n("Entry added in memory"))
                 } else {

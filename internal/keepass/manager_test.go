@@ -253,7 +253,7 @@ func TestUpdateEntryPasswordPersistsAcrossSaveAndReopen(t *testing.T) {
 	}
 
 	newPassword := "updated-p@ssw0rd-123!"
-	if !m.UpdateEntry(0, "Email", "alice@example.com", newPassword, "https://mail.example.com", "updated note") {
+	if !m.UpdateEntry(0, "Email", "alice@example.com", newPassword, "https://mail.example.com", "updated note", "") {
 		t.Fatalf("UpdateEntry failed: %s", m.LastError())
 	}
 	if err := m.Save(); err != nil {
@@ -308,7 +308,7 @@ func TestAddEntryPersistsAcrossSaveAndReopen(t *testing.T) {
 
 	m := NewManager()
 	// Adding before open should fail.
-	if m.AddEntry("Work", "Slack", "bob", "pass", "", "") {
+	if m.AddEntry("Work", "Slack", "bob", "pass", "", "", "") {
 		t.Fatalf("expected AddEntry to fail when no database is open")
 	}
 
@@ -317,11 +317,11 @@ func TestAddEntryPersistsAcrossSaveAndReopen(t *testing.T) {
 	}
 
 	// Add into nested group "Work".
-	if !m.AddEntry("Work", "Slack", "bob@work.com", "s3cr3t-work!", "https://slack.com", "team chat") {
+	if !m.AddEntry("Work", "Slack", "bob@work.com", "s3cr3t-work!", "https://slack.com", "team chat", "") {
 		t.Fatalf("AddEntry into Work failed: %s", m.LastError())
 	}
 	// Add with "All Entries" should fall back to root group "Personal".
-	if !m.AddEntry("All Entries", "Home WiFi", "admin", "wifi-pass", "", "router") {
+	if !m.AddEntry("All Entries", "Home WiFi", "admin", "wifi-pass", "", "router", "") {
 		t.Fatalf("AddEntry into All Entries fallback failed: %s", m.LastError())
 	}
 
@@ -367,3 +367,71 @@ func TestAddEntryPersistsAcrossSaveAndReopen(t *testing.T) {
 	}
 }
 
+func TestAddAndUpdateEntryTOTPPersists(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "totp.kdbx")
+	masterPassword := "master-secret"
+
+	db := gokeepasslib.NewDatabase()
+	db.Credentials = gokeepasslib.NewPasswordCredentials(masterPassword)
+	rootGroup := gokeepasslib.NewGroup()
+	rootGroup.Name = "Root"
+	db.Content.Root.Groups = []gokeepasslib.Group{rootGroup}
+	if err := db.LockProtectedEntries(); err != nil {
+		t.Fatalf("LockProtectedEntries: %v", err)
+	}
+	f, err := os.Create(dbPath)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if err := gokeepasslib.NewEncoder(f).Encode(db); err != nil {
+		f.Close()
+		t.Fatalf("Encode: %v", err)
+	}
+	f.Close()
+
+	secret := "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+	m := NewManager()
+	if !m.Open(dbPath, masterPassword) {
+		t.Fatalf("Open failed: %s", m.LastError())
+	}
+	if !m.AddEntry("Root", "GitHub", "alice", "pw", "https://github.com", "", secret) {
+		t.Fatalf("AddEntry with TOTP failed: %s", m.LastError())
+	}
+	if !m.Entries()[0].HasTOTP {
+		t.Fatal("expected HasTOTP after AddEntry")
+	}
+	code, err := m.TOTPCode(0)
+	if err != nil {
+		t.Fatalf("TOTPCode: %v", err)
+	}
+	if len(code.Code) != 6 {
+		t.Errorf("code length = %d, want 6", len(code.Code))
+	}
+
+	if err := m.Save(); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+
+	m2 := NewManager()
+	if !m2.Open(dbPath, masterPassword) {
+		t.Fatalf("reopen: %s", m2.LastError())
+	}
+	if !m2.Entries()[0].HasTOTP {
+		t.Fatal("TOTP secret did not persist")
+	}
+	got, err := m2.Resolve(Ref{Title: "GitHub", Field: "totp"})
+	if err != nil {
+		t.Fatalf("Resolve totp: %v", err)
+	}
+	if len(got) != 6 {
+		t.Errorf("resolved totp = %q", got)
+	}
+
+	if !m2.UpdateEntry(0, "GitHub", "alice", "pw", "https://github.com", "", "") {
+		t.Fatalf("clear TOTP: %s", m2.LastError())
+	}
+	if m2.Entries()[0].HasTOTP {
+		t.Fatal("expected TOTP to be cleared")
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/tobischo/gokeepasslib/v3"
 	"github.com/tobischo/gokeepasslib/v3/wrappers"
@@ -162,7 +163,7 @@ func (m *Manager) Save() error {
 	return nil
 }
 
-func (m *Manager) AddEntry(group, title, username, password, url, notes string) bool {
+func (m *Manager) AddEntry(group, title, username, password, url, notes, totp string) bool {
 	if m.db == nil {
 		m.lastError = "no database open"
 		return false
@@ -194,6 +195,10 @@ func (m *Manager) AddEntry(group, title, username, password, url, notes string) 
 		{Key: "Password", Value: gokeepasslib.V{Content: password, Protected: wrappers.NewBoolWrapper(true)}},
 		{Key: "URL", Value: gokeepasslib.V{Content: url}},
 		{Key: "Notes", Value: gokeepasslib.V{Content: notes}},
+	}
+	if err := setEntryTOTP(&entry, totp, title, username); err != nil {
+		m.lastError = err.Error()
+		return false
 	}
 
 	targetGroup.Entries = append(targetGroup.Entries, entry)
@@ -240,9 +245,15 @@ func (m *Manager) DeleteEntry(index int) bool {
 	return true
 }
 
-func (m *Manager) UpdateEntry(index int, title, username, password, url, notes string) bool {
+func (m *Manager) UpdateEntry(index int, title, username, password, url, notes, totp string) bool {
 	if m.db == nil || index < 0 || index >= len(m.entries) {
 		return false
+	}
+	if strings.TrimSpace(totp) != "" {
+		if _, err := ParseTOTPSecret(totp); err != nil {
+			m.lastError = err.Error()
+			return false
+		}
 	}
 	uuid := m.entries[index].UUID
 	updated := map[string]string{
@@ -257,9 +268,38 @@ func (m *Manager) UpdateEntry(index int, title, username, password, url, notes s
 	if !m.updateByUUID(uuid, updated) {
 		return false
 	}
+	entry := m.findEntryByUUID(uuid)
+	if entry == nil {
+		return false
+	}
+	if err := setEntryTOTP(entry, totp, title, username); err != nil {
+		m.lastError = err.Error()
+		return false
+	}
 	m.rebuildIndex()
 	m.isModified = true
+	m.lastError = ""
 	return true
+}
+
+// TOTPCode returns the current authenticator code for the entry at index.
+func (m *Manager) TOTPCode(index int) (TOTPCode, error) {
+	return m.totpCodeAt(index, time.Now())
+}
+
+func (m *Manager) totpCodeAt(index int, now time.Time) (TOTPCode, error) {
+	if m.db == nil || index < 0 || index >= len(m.entries) {
+		return TOTPCode{}, errNoTOTP
+	}
+	entry := m.findEntryByUUID(m.entries[index].UUID)
+	if entry == nil {
+		return TOTPCode{}, errNoTOTP
+	}
+	cfg, _, ok := parseEntryTOTP(*entry)
+	if !ok {
+		return TOTPCode{}, errNoTOTP
+	}
+	return generateTOTP(cfg, now)
 }
 
 func (m *Manager) rebuildIndex() {
@@ -298,6 +338,7 @@ func entryFromLib(groupName string, entry gokeepasslib.Entry) Entry {
 	for i, ref := range entry.Binaries {
 		attachments[i] = Attachment{Name: ref.Name}
 	}
+	_, totpSecret, hasTOTP := parseEntryTOTP(entry)
 	return Entry{
 		Group:       groupName,
 		Title:       entry.GetTitle(),
@@ -307,6 +348,8 @@ func entryFromLib(groupName string, entry gokeepasslib.Entry) Entry {
 		URL:         valueContent(entry, "URL"),
 		Notes:       valueContent(entry, "Notes"),
 		Attachments: attachments,
+		HasTOTP:     hasTOTP,
+		TOTPSecret:  totpSecret,
 	}
 }
 

@@ -38,6 +38,7 @@ Column {
         readonly property string hostname: Utils.urlHostname(entry.url)
         readonly property bool hasHttpUrl: Utils.isHttpUrl(entry.url)
         readonly property bool hasAttachments: (entry.attachments || []).length > 0
+        readonly property bool hasTotp: !!entry.hasTotp
         readonly property real hue: Utils.avatarHue(entry.title || hostname)
         readonly property int cardMargin: rowRoot.compactMode ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing
         readonly property int avatarSize: rowRoot.compactMode ? 32 : 36
@@ -183,6 +184,15 @@ Column {
 
                             // Attachment indicator
                             KirigamiPrimitives.Icon {
+                                visible: delegate.hasTotp
+                                source: "chronometer"
+                                Layout.preferredWidth: Kirigami.Units.iconSizes.small - 2
+                                Layout.preferredHeight: Kirigami.Units.iconSizes.small - 2
+                                Layout.alignment: Qt.AlignVCenter
+                                opacity: 0.7
+                            }
+
+                            KirigamiPrimitives.Icon {
                                 visible: delegate.hasAttachments
                                 source: "mail-attachment"
                                 Layout.preferredWidth: Kirigami.Units.iconSizes.small - 2
@@ -263,7 +273,7 @@ Column {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.leftMargin: Kirigami.Units.smallSpacing
                         spacing: Kirigami.Units.smallSpacing
-                        opacity: (delegate.hovered || rowRoot.isSelected || openUrlBtn.hovered || copyUserBtn.hovered || copyPassBtn.hovered) ? 1.0 : 0.6
+                        opacity: (delegate.hovered || rowRoot.isSelected || openUrlBtn.hovered || copyUserBtn.hovered || copyPassBtn.hovered || copyTotpBtn.hovered) ? 1.0 : 0.6
 
                         Behavior on opacity {
                             NumberAnimation { duration: 120 }
@@ -306,6 +316,25 @@ Column {
                                 delegate.copiedField = "password"
                                 copiedResetTimer.restart()
                                 rowRoot.copyRequested(delegate.entry.password, Tr.i18n("Password copied"))
+                            }
+                        }
+
+                        Controls.ToolButton {
+                            id: copyTotpBtn
+                            visible: delegate.hasTotp
+                            icon.name: delegate.copiedField === "totp" ? "dialog-ok-apply" : "chronometer"
+                            icon.color: delegate.copiedField === "totp" ? Kirigami.Theme.positiveTextColor : "transparent"
+                            display: Controls.AbstractButton.IconOnly
+                            Controls.ToolTip.visible: hovered
+                            Controls.ToolTip.text: Tr.i18n("Copy Authenticator Code")
+                            onClicked: {
+                                var result = databaseManager.totpCode(rowRoot.modelData.originalIndex)
+                                if (!result || result.error || !result.code) {
+                                    return
+                                }
+                                delegate.copiedField = "totp"
+                                copiedResetTimer.restart()
+                                rowRoot.copyRequested(result.code, Tr.i18n("Authenticator code copied"))
                             }
                         }
                     }

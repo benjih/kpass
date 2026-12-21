@@ -27,7 +27,9 @@ Kirigami.ScrollablePage {
             url: item.entry.url,
             notes: item.entry.notes,
             icon: "key-enter",
-            attachments: item.entry.attachments || []
+            attachments: item.entry.attachments || [],
+            hasTotp: !!item.entry.hasTotp,
+            totpSecret: item.entry.totpSecret || ""
         })
     }
 

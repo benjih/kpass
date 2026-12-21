@@ -10,6 +10,8 @@ type Entry struct {
 	URL         string
 	Notes       string
 	Attachments []Attachment
+	HasTOTP     bool
+	TOTPSecret  string
 }
 
 // Attachment is a named file attached to a KeePass entry.

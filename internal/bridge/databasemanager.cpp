@@ -14,10 +14,11 @@ char *goGetEntriesJSON();
 char *goGetGroupsJSON();
 char *goGetLastError();
 int goAddEntry(const char *group, const char *title, const char *username, const char *password,
-               const char *url, const char *notes);
+               const char *url, const char *notes, const char *totp);
 int goDeleteEntry(int index);
 int goUpdateEntry(int index, const char *title, const char *username, const char *password,
-                  const char *url, const char *notes);
+                  const char *url, const char *notes, const char *totp);
+char *goTotpCodeJSON(int index);
 int goSaveDatabase();
 void goFreeString(char *s);
 void goCopyToClipboard(const char *text);
@@ -71,6 +72,8 @@ static QVariantList parseEntriesJson(const char *json)
         map.insert(QStringLiteral("password"), obj.value(QStringLiteral("password")).toString());
         map.insert(QStringLiteral("url"), obj.value(QStringLiteral("url")).toString());
         map.insert(QStringLiteral("notes"), obj.value(QStringLiteral("notes")).toString());
+        map.insert(QStringLiteral("hasTotp"), obj.value(QStringLiteral("hasTotp")).toBool());
+        map.insert(QStringLiteral("totpSecret"), obj.value(QStringLiteral("totpSecret")).toString());
         QStringList attachments;
         const QJsonArray atArr = obj.value(QStringLiteral("attachments")).toArray();
         for (const QJsonValue &at : atArr) {
@@ -207,11 +210,13 @@ QStringList DatabaseManager::groups() const
 }
 
 bool DatabaseManager::addEntry(const QString &group, const QString &title, const QString &username,
-                               const QString &password, const QString &url, const QString &notes)
+                               const QString &password, const QString &url, const QString &notes,
+                               const QString &totp)
 {
     const bool ok = goAddEntry(group.toUtf8().constData(), title.toUtf8().constData(),
                                username.toUtf8().constData(), password.toUtf8().constData(),
-                               url.toUtf8().constData(), notes.toUtf8().constData()) != 0;
+                               url.toUtf8().constData(), notes.toUtf8().constData(),
+                               totp.toUtf8().constData()) != 0;
     refreshFromGo();
     return ok;
 }
@@ -224,13 +229,18 @@ void DatabaseManager::deleteEntry(int index)
 }
 
 void DatabaseManager::updateEntry(int index, const QString &title, const QString &username,
-                                const QString &password, const QString &url, const QString &notes)
+                                const QString &password, const QString &url, const QString &notes,
+                                const QString &totp)
 {
-    if (goUpdateEntry(index, title.toUtf8().constData(), username.toUtf8().constData(),
-                      password.toUtf8().constData(), url.toUtf8().constData(),
-                      notes.toUtf8().constData())) {
-        refreshFromGo();
-    }
+    goUpdateEntry(index, title.toUtf8().constData(), username.toUtf8().constData(),
+                  password.toUtf8().constData(), url.toUtf8().constData(),
+                  notes.toUtf8().constData(), totp.toUtf8().constData());
+    refreshFromGo();
+}
+
+QVariantMap DatabaseManager::totpCode(int index)
+{
+    return takeJsonObject(goTotpCodeJSON(index));
 }
 
 void DatabaseManager::copyToClipboard(const QString &text)

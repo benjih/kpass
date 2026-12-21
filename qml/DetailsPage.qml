@@ -25,11 +25,43 @@ Kirigami.ScrollablePage {
     property string entryNotes
     property string entryIcon
     property var entryAttachments: []
+    property bool entryHasTotp: false
+    property string entryTotpSecret: ""
+    property string totpCode: ""
+    property int totpRemaining: 0
+    property int totpPeriod: 30
     property bool isEditing: false
+
+    function formatTotpCode(code) {
+        if (!code) {
+            return ""
+        }
+        if (code.length === 6) {
+            return code.substring(0, 3) + " " + code.substring(3)
+        }
+        return code
+    }
+
+    function refreshTotp() {
+        if (detailsPage.entryIndex < 0 || !detailsPage.entryHasTotp) {
+            detailsPage.totpCode = ""
+            detailsPage.totpRemaining = 0
+            return
+        }
+        var result = databaseManager.totpCode(detailsPage.entryIndex)
+        if (!result || result.error) {
+            detailsPage.totpCode = ""
+            detailsPage.totpRemaining = 0
+            return
+        }
+        detailsPage.totpCode = result.code || ""
+        detailsPage.totpRemaining = result.remaining || 0
+        detailsPage.totpPeriod = result.period || 30
+    }
 
     property string _pendingDownload: ""
 
-    signal entryUpdated(int entryIdx, string newTitle, string newUsername, string newPassword, string newUrl, string newNotes)
+    signal entryUpdated(int entryIdx, string newTitle, string newUsername, string newPassword, string newUrl, string newNotes, string newTotp)
     signal entryDeleted(int entryIdx)
     signal goBackRequested()
 
@@ -48,13 +80,21 @@ Kirigami.ScrollablePage {
                         usernameField.text,
                         passwordFieldInDetails.text,
                         urlField.text,
-                        notesField.text
+                        notesField.text,
+                        totpSecretField.text
                     )
+                    if (databaseManager.lastError !== "") {
+                        showPassiveNotification(Tr.i18n("Error: %1", databaseManager.lastError))
+                        return
+                    }
                     detailsPage.entryTitle = titleField.text
                     detailsPage.entryUsername = usernameField.text
                     detailsPage.entryPassword = passwordFieldInDetails.text
                     detailsPage.entryUrl = urlField.text
                     detailsPage.entryNotes = notesField.text
+                    detailsPage.entryTotpSecret = totpSecretField.text.trim()
+                    detailsPage.entryHasTotp = detailsPage.entryTotpSecret !== ""
+                    detailsPage.refreshTotp()
                     showPassiveNotification(Tr.i18n("Entry updated in memory"))
                 }
                 detailsPage.isEditing = !detailsPage.isEditing
@@ -71,6 +111,7 @@ Kirigami.ScrollablePage {
                 passwordFieldInDetails.text = detailsPage.entryPassword
                 urlField.text = detailsPage.entryUrl
                 notesField.text = detailsPage.entryNotes
+                totpSecretField.text = detailsPage.entryTotpSecret
             }
         },
         Kirigami.Action {
@@ -189,6 +230,60 @@ Kirigami.ScrollablePage {
         }
 
         RowLayout {
+            KirigamiLayouts.FormData.label: Tr.i18n("Authenticator:")
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+            visible: detailsPage.entryHasTotp && !detailsPage.isEditing
+
+            Controls.Label {
+                text: detailsPage.formatTotpCode(detailsPage.totpCode)
+                font.family: "monospace"
+                font.pixelSize: Kirigami.Units.gridUnit * 1.4
+                font.weight: Font.DemiBold
+                Layout.fillWidth: true
+            }
+
+            Controls.Label {
+                text: Tr.i18n("%1 s", detailsPage.totpRemaining)
+                color: detailsPage.totpRemaining <= 5 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
+            }
+
+            Controls.ToolButton {
+                icon.name: "edit-copy"
+                enabled: detailsPage.totpCode !== ""
+                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.text: Tr.i18n("Copy Authenticator Code")
+                onClicked: {
+                    databaseManager.copyToClipboard(detailsPage.totpCode)
+                    showPassiveNotification(Tr.i18n("Authenticator code copied"))
+                }
+            }
+        }
+
+        RowLayout {
+            KirigamiLayouts.FormData.label: Tr.i18n("TOTP secret:")
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+            visible: detailsPage.isEditing
+
+            Controls.TextField {
+                id: totpSecretField
+                text: entryTotpSecret
+                placeholderText: Tr.i18n("Base32 secret or otpauth:// URI")
+                echoMode: TextInput.Password
+                Layout.fillWidth: true
+            }
+
+            Controls.ToolButton {
+                icon.name: totpSecretField.echoMode === TextInput.Password ? "password-show-on" : "password-hide-on"
+                checkable: true
+                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.text: checked ? Tr.i18n("Hide Secret") : Tr.i18n("Show Secret")
+                onCheckedChanged: totpSecretField.echoMode = checked ? TextInput.Normal : TextInput.Password
+            }
+        }
+
+        RowLayout {
             KirigamiLayouts.FormData.label: Tr.i18n("URL:")
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
@@ -303,9 +398,25 @@ Kirigami.ScrollablePage {
             var ents = databaseManager.entries
             if (detailsPage.entryIndex >= 0 && detailsPage.entryIndex < ents.length) {
                 detailsPage.entryAttachments = ents[detailsPage.entryIndex].attachments || []
+                detailsPage.entryHasTotp = !!ents[detailsPage.entryIndex].hasTotp
+                detailsPage.entryTotpSecret = ents[detailsPage.entryIndex].totpSecret || ""
+                if (!detailsPage.isEditing) {
+                    totpSecretField.text = detailsPage.entryTotpSecret
+                }
+                detailsPage.refreshTotp()
             }
         }
     }
+
+    Timer {
+        interval: 1000
+        running: detailsPage.visible && detailsPage.entryHasTotp && !detailsPage.isEditing
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: detailsPage.refreshTotp()
+    }
+
+    Component.onCompleted: detailsPage.refreshTotp()
 
     FileDialog {
         id: saveAttachmentDialog

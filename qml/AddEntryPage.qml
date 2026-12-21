@@ -17,7 +17,7 @@ Kirigami.ScrollablePage {
     property var groups: []
     property string initialGroup: ""
 
-    signal entryCreated(string group, string title, string username, string password, string url, string notes)
+    signal entryCreated(string group, string title, string username, string password, string url, string notes, string totp)
     signal cancelRequested()
 
     title: Tr.i18n("New Entry")
@@ -42,7 +42,8 @@ Kirigami.ScrollablePage {
                     usernameField.text,
                     passwordField.text,
                     urlField.text,
-                    notesField.text
+                    notesField.text,
+                    totpField.text
                 )
             }
         },
@@ -114,6 +115,27 @@ Kirigami.ScrollablePage {
                 Controls.ToolTip.visible: hovered
                 Controls.ToolTip.text: checked ? Tr.i18n("Hide Password") : Tr.i18n("Show Password")
                 onCheckedChanged: passwordField.echoMode = checked ? TextInput.Normal : TextInput.Password
+            }
+        }
+
+        RowLayout {
+            KirigamiLayouts.FormData.label: Tr.i18n("TOTP secret:")
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            Controls.TextField {
+                id: totpField
+                placeholderText: Tr.i18n("Base32 secret or otpauth:// URI")
+                echoMode: TextInput.Password
+                Layout.fillWidth: true
+            }
+
+            Controls.ToolButton {
+                icon.name: totpField.echoMode === TextInput.Password ? "password-show-on" : "password-hide-on"
+                checkable: true
+                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.text: checked ? Tr.i18n("Hide Secret") : Tr.i18n("Show Secret")
+                onCheckedChanged: totpField.echoMode = checked ? TextInput.Normal : TextInput.Password
             }
         }
 

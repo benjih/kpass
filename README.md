@@ -12,6 +12,7 @@ A KDE desktop client for `.kdbx` (KeePass) password databases.
 - Browse entries by group with search (title and username)
 - Copy username or password to clipboard with one click
 - View full entry details (title, username, password, URL, notes)
+- Show, copy, and store TOTP authenticator codes on entries (KeePassXC-compatible `otp` fields). Paste a Base32 secret or `otpauth://totp/...` URI when adding or editing an entry.
 - Add entries and save the database
 - Recent files list on the splash screen
 - `kpass` command-line tool to inject secrets into env vars and config files at runtime (see below)
@@ -70,7 +71,7 @@ kpass read 'kpass://Work/Stripe/password'
 References are `kpass://[group/...]/<entry title>/<field>`:
 
 - **Groups:** optional. They can be given with or without the top-level group (e.g. `Root`). Leave them out to search the whole database.
-- **Fields:** `title`, `username`, `password`, `url`, `notes`, or any custom field name.
+- **Fields:** `title`, `username`, `password`, `url`, `notes`, `totp` (the current authenticator code), or any custom field name.
 - **Ambiguous titles:** if a title matches more than one entry, the command fails. Add group segments, or use `kpass://uuid:<uuid>/<field>`. Write a `/` inside a title as `%2F`.
 - **Recycle bin:** entries in the recycle bin are ignored.
 
