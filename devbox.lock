@@ -132,291 +132,291 @@
         }
       }
     },
-    "kdePackages.breeze-icons@6.19.0": {
-      "last_modified": "2025-11-15T07:28:48Z",
-      "resolved": "github:NixOS/nixpkgs/1d4c88323ac36805d09657d13a5273aea1b34f0c#kdePackages.breeze-icons",
+    "kdePackages.breeze-icons@6.22.0": {
+      "last_modified": "2026-02-11T12:16:34Z",
+      "resolved": "github:NixOS/nixpkgs/8482c7ded03bae7550f3d69884f1e611e3bd19e8#kdePackages.breeze-icons",
       "source": "devbox-search",
-      "version": "6.19.0",
+      "version": "6.22.0",
       "systems": {
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/i30k6jgh977k8hy9kraxn8pky36dwgk0-breeze-icons-6.19.0",
+              "path": "/nix/store/la5y0c7szrgkhsnqlwjlv411qlff4j4s-breeze-icons-6.22.0",
               "default": true
             },
             {
               "name": "debug",
-              "path": "/nix/store/3qmavknnkyxkzr2d4k071052ibm7fyfh-breeze-icons-6.19.0-debug"
+              "path": "/nix/store/19m0vr7y42kmqz8i4fdxba6n8rl8ij85-breeze-icons-6.22.0-debug"
             },
             {
               "name": "dev",
-              "path": "/nix/store/4ds0snb9nsmhyjcbqn5dkj51z54zn0yk-breeze-icons-6.19.0-dev"
+              "path": "/nix/store/pfy9i1jdmbq3hzwcwzcdnr19nvf5jyrd-breeze-icons-6.22.0-dev"
             },
             {
               "name": "devtools",
-              "path": "/nix/store/wqz57rdddh23i9mah6fxhw88cqdnyanp-breeze-icons-6.19.0-devtools"
+              "path": "/nix/store/cskcsj25lv0k6pkn9vvprjn7gjlv9ln9-breeze-icons-6.22.0-devtools"
             }
           ],
-          "store_path": "/nix/store/i30k6jgh977k8hy9kraxn8pky36dwgk0-breeze-icons-6.19.0"
+          "store_path": "/nix/store/la5y0c7szrgkhsnqlwjlv411qlff4j4s-breeze-icons-6.22.0"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/s624ydb28vrva67m80kj95l26wm959rl-breeze-icons-6.19.0",
+              "path": "/nix/store/nwyp500jdcnlylbfaxapm5jb6r0cwypn-breeze-icons-6.22.0",
               "default": true
             },
             {
               "name": "debug",
-              "path": "/nix/store/3rvq4gqckibhszkdn1p6qm6j8hc27vdl-breeze-icons-6.19.0-debug"
+              "path": "/nix/store/ll1pzj7ssj7k49pkp34i7qmsi4nszgj8-breeze-icons-6.22.0-debug"
             },
             {
               "name": "dev",
-              "path": "/nix/store/qpg2ix430p0abcm56bmybji71w98dn7l-breeze-icons-6.19.0-dev"
+              "path": "/nix/store/gkc955hghvz8cyyvgf0wjrgpy9d317fb-breeze-icons-6.22.0-dev"
             },
             {
               "name": "devtools",
-              "path": "/nix/store/i3l2h2nxv50q7chba8ag17zspbgy9m58-breeze-icons-6.19.0-devtools"
+              "path": "/nix/store/n8xriav5md8b53k89gd0n6wfmwm96sc0-breeze-icons-6.22.0-devtools"
             }
           ],
-          "store_path": "/nix/store/s624ydb28vrva67m80kj95l26wm959rl-breeze-icons-6.19.0"
+          "store_path": "/nix/store/nwyp500jdcnlylbfaxapm5jb6r0cwypn-breeze-icons-6.22.0"
         }
       }
     },
-    "kdePackages.frameworkintegration@6.19.0": {
-      "last_modified": "2025-11-15T07:28:48Z",
-      "resolved": "github:NixOS/nixpkgs/1d4c88323ac36805d09657d13a5273aea1b34f0c#kdePackages.frameworkintegration",
+    "kdePackages.frameworkintegration@6.22.0": {
+      "last_modified": "2026-02-11T03:47:03Z",
+      "resolved": "github:NixOS/nixpkgs/c05d2232d2feaa4c7a07f1168606917402868195#kdePackages.frameworkintegration",
       "source": "devbox-search",
-      "version": "6.19.0",
+      "version": "6.22.0",
       "systems": {
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/np0rh2jdv5mxpimf189axn49hm929lgp-frameworkintegration-6.19.0",
+              "path": "/nix/store/5vhyrh8i19vii6zxfc6w59rcdmq0pvn3-frameworkintegration-6.22.0",
               "default": true
             },
             {
-              "name": "debug",
-              "path": "/nix/store/vsxdn95ddl10kn3qs7hrb8g2jz6h1b9y-frameworkintegration-6.19.0-debug"
-            },
-            {
               "name": "dev",
-              "path": "/nix/store/5wzv3rjpny311h7vvrwxr66pacxriimj-frameworkintegration-6.19.0-dev"
+              "path": "/nix/store/j1q97098vslmjspbp2ka9s21vybya4m7-frameworkintegration-6.22.0-dev"
             },
             {
               "name": "devtools",
-              "path": "/nix/store/najmgmi57rwpl6marksyfjq7dd9xcijg-frameworkintegration-6.19.0-devtools"
+              "path": "/nix/store/q79blif2dcaa8jqf46yqif9y93q4ckhc-frameworkintegration-6.22.0-devtools"
+            },
+            {
+              "name": "debug",
+              "path": "/nix/store/yv86qyk56rxg58s1s79w2mc8dnw1xjcq-frameworkintegration-6.22.0-debug"
             }
           ],
-          "store_path": "/nix/store/np0rh2jdv5mxpimf189axn49hm929lgp-frameworkintegration-6.19.0"
+          "store_path": "/nix/store/5vhyrh8i19vii6zxfc6w59rcdmq0pvn3-frameworkintegration-6.22.0"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/mrw4djqfp5yw1lxc2j7vdvv2i05icd5j-frameworkintegration-6.19.0",
+              "path": "/nix/store/hz76kh8l8ml4pr3vazxwf0y0g76qzrdc-frameworkintegration-6.22.0",
               "default": true
             },
             {
               "name": "debug",
-              "path": "/nix/store/mrqbz2sqjnxmzx46lh8gy3gyylvdi549-frameworkintegration-6.19.0-debug"
+              "path": "/nix/store/df3bkcfaj2vwh17lv8b6rikmp3f3qi0j-frameworkintegration-6.22.0-debug"
             },
             {
               "name": "dev",
-              "path": "/nix/store/mnzg7y98hx3nf1pv3z24vgzxzvc93vzz-frameworkintegration-6.19.0-dev"
+              "path": "/nix/store/vd3dndal851kfg4s262w808658xzdcf4-frameworkintegration-6.22.0-dev"
             },
             {
               "name": "devtools",
-              "path": "/nix/store/4j83q7vlq5qhfa2ly0bq568mmmgjankp-frameworkintegration-6.19.0-devtools"
+              "path": "/nix/store/q6bls207w6nmjmp8x82ls9b6h2l24kgl-frameworkintegration-6.22.0-devtools"
             }
           ],
-          "store_path": "/nix/store/mrw4djqfp5yw1lxc2j7vdvv2i05icd5j-frameworkintegration-6.19.0"
+          "store_path": "/nix/store/hz76kh8l8ml4pr3vazxwf0y0g76qzrdc-frameworkintegration-6.22.0"
         }
       }
     },
-    "kdePackages.kcolorscheme@6.19.0": {
-      "last_modified": "2025-11-15T07:28:48Z",
-      "resolved": "github:NixOS/nixpkgs/1d4c88323ac36805d09657d13a5273aea1b34f0c#kdePackages.kcolorscheme",
+    "kdePackages.kcolorscheme@6.22.0": {
+      "last_modified": "2026-02-11T21:01:36Z",
+      "resolved": "github:NixOS/nixpkgs/2343bbb58f99267223bc2aac4fc9ea301a155a16#kdePackages.kcolorscheme",
       "source": "devbox-search",
-      "version": "6.19.0",
+      "version": "6.22.0",
       "systems": {
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/2xbfzl7zxllsqh9klrm92x2jcyz9y7jq-kcolorscheme-6.19.0",
+              "path": "/nix/store/bdhj1dliij7rjhzc73csxlpr4djl2h3y-kcolorscheme-6.22.0",
               "default": true
             },
             {
               "name": "dev",
-              "path": "/nix/store/ywbjc3bx874l8r5wbyz2c04j7489b6a1-kcolorscheme-6.19.0-dev"
+              "path": "/nix/store/cjx44myvb98naa6kyk74kqdmzk4n6ryw-kcolorscheme-6.22.0-dev"
             },
             {
               "name": "devtools",
-              "path": "/nix/store/sp33h1xlggqb02rdxzq16qj8kzcfmaj9-kcolorscheme-6.19.0-devtools"
+              "path": "/nix/store/2h0ca1h406hlw688wjcpr2jr54j2fd8m-kcolorscheme-6.22.0-devtools"
             },
             {
               "name": "debug",
-              "path": "/nix/store/bqs1a5b2bcy6jcrgdan7iskraw2llmcm-kcolorscheme-6.19.0-debug"
+              "path": "/nix/store/5frv1hwwgbjzdmcl9qhybqq1b35cs9ik-kcolorscheme-6.22.0-debug"
             }
           ],
-          "store_path": "/nix/store/2xbfzl7zxllsqh9klrm92x2jcyz9y7jq-kcolorscheme-6.19.0"
+          "store_path": "/nix/store/bdhj1dliij7rjhzc73csxlpr4djl2h3y-kcolorscheme-6.22.0"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/njnknjv412zsgigk3zgfpha9ghyzi1w2-kcolorscheme-6.19.0",
+              "path": "/nix/store/0flxpk00k36n7kcimydgb0h107fb4vx7-kcolorscheme-6.22.0",
               "default": true
             },
             {
               "name": "debug",
-              "path": "/nix/store/azqshmnrz1xxk2d5xn8521agvlxc4yyn-kcolorscheme-6.19.0-debug"
+              "path": "/nix/store/aimybnbw45a4jwibf3068hp28kyk39q6-kcolorscheme-6.22.0-debug"
             },
             {
               "name": "dev",
-              "path": "/nix/store/qml8yi9s1d2d38skfb214nyg4jvsfcck-kcolorscheme-6.19.0-dev"
+              "path": "/nix/store/825jskcxsryc02yxnjsz20slws1pxfgq-kcolorscheme-6.22.0-dev"
             },
             {
               "name": "devtools",
-              "path": "/nix/store/vyigdhqznb8gx7a036zzq1nc7axyys32-kcolorscheme-6.19.0-devtools"
+              "path": "/nix/store/91mwczmpv6ycsxm3qbr5g976km7xkf2a-kcolorscheme-6.22.0-devtools"
             }
           ],
-          "store_path": "/nix/store/njnknjv412zsgigk3zgfpha9ghyzi1w2-kcolorscheme-6.19.0"
+          "store_path": "/nix/store/0flxpk00k36n7kcimydgb0h107fb4vx7-kcolorscheme-6.22.0"
         }
       }
     },
-    "kdePackages.kiconthemes@6.19.0": {
-      "last_modified": "2025-11-15T07:28:48Z",
-      "resolved": "github:NixOS/nixpkgs/1d4c88323ac36805d09657d13a5273aea1b34f0c#kdePackages.kiconthemes",
+    "kdePackages.kiconthemes@6.22.0": {
+      "last_modified": "2026-02-11T21:01:36Z",
+      "resolved": "github:NixOS/nixpkgs/2343bbb58f99267223bc2aac4fc9ea301a155a16#kdePackages.kiconthemes",
       "source": "devbox-search",
-      "version": "6.19.0",
+      "version": "6.22.0",
       "systems": {
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/k1wxlp63l3rczph5gdqb590gnf9hy09z-kiconthemes-6.19.0",
+              "path": "/nix/store/l9w4blqc20bpj3mp3vnrpc7jip29b4kb-kiconthemes-6.22.0",
               "default": true
             },
             {
               "name": "debug",
-              "path": "/nix/store/kz76f5dfxi5clzr9996a138jsasn4329-kiconthemes-6.19.0-debug"
+              "path": "/nix/store/xddaay3yg43yl2qawx4h96prk4dbpjw9-kiconthemes-6.22.0-debug"
             },
             {
               "name": "dev",
-              "path": "/nix/store/2m1q21fzf2d8isgcvqlmpvz24z4ryjhn-kiconthemes-6.19.0-dev"
+              "path": "/nix/store/lwc6d39ggapyzvv54qmhh7xa4krx7vv6-kiconthemes-6.22.0-dev"
             },
             {
               "name": "devtools",
-              "path": "/nix/store/5psdlzswvvp2pxm8c87biixgfbi5pi8g-kiconthemes-6.19.0-devtools"
+              "path": "/nix/store/2lcc5w1vj8schqx24ph2qvysjv5y8jpv-kiconthemes-6.22.0-devtools"
             }
           ],
-          "store_path": "/nix/store/k1wxlp63l3rczph5gdqb590gnf9hy09z-kiconthemes-6.19.0"
+          "store_path": "/nix/store/l9w4blqc20bpj3mp3vnrpc7jip29b4kb-kiconthemes-6.22.0"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/9kvzkis9534h2h4mgvxw2faw70his2m3-kiconthemes-6.19.0",
+              "path": "/nix/store/swhga3wqlki42k9v3zvf16d60p096ly5-kiconthemes-6.22.0",
               "default": true
             },
             {
-              "name": "debug",
-              "path": "/nix/store/zvpm5q1m73y0834l12rvkdgvbbb3xzvm-kiconthemes-6.19.0-debug"
-            },
-            {
               "name": "dev",
-              "path": "/nix/store/xgjhymx1fl3y1cp5anx2xsi3wg5kz770-kiconthemes-6.19.0-dev"
+              "path": "/nix/store/s88h60falwf4hb46s60iky6j6iry5cnx-kiconthemes-6.22.0-dev"
             },
             {
               "name": "devtools",
-              "path": "/nix/store/w87591cqv01c8zrldzmpqy2kxrg90y8h-kiconthemes-6.19.0-devtools"
+              "path": "/nix/store/1cnajzh0kdhsp74nhdmwlprr8k76bnj1-kiconthemes-6.22.0-devtools"
+            },
+            {
+              "name": "debug",
+              "path": "/nix/store/pn5vxfznsxbp51m4b4nnx9njdc3d6fyp-kiconthemes-6.22.0-debug"
             }
           ],
-          "store_path": "/nix/store/9kvzkis9534h2h4mgvxw2faw70his2m3-kiconthemes-6.19.0"
+          "store_path": "/nix/store/swhga3wqlki42k9v3zvf16d60p096ly5-kiconthemes-6.22.0"
         }
       }
     },
-    "kdePackages.kirigami@6.19.0": {
-      "last_modified": "2025-11-15T07:28:48Z",
-      "resolved": "github:NixOS/nixpkgs/1d4c88323ac36805d09657d13a5273aea1b34f0c#kdePackages.kirigami",
+    "kdePackages.kirigami@6.22.0": {
+      "last_modified": "2026-02-11T03:47:03Z",
+      "resolved": "github:NixOS/nixpkgs/c05d2232d2feaa4c7a07f1168606917402868195#kdePackages.kirigami",
       "source": "devbox-search",
-      "version": "6.19.0",
+      "version": "6.22.0",
       "systems": {
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/frx8diyhv2w33zxfi21cpk719nv2g8pm-kirigami-wrapped-6.19.0",
+              "path": "/nix/store/slivafagc98frds16qzdlvmh60nwzy1d-kirigami-wrapped-6.22.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/frx8diyhv2w33zxfi21cpk719nv2g8pm-kirigami-wrapped-6.19.0"
+          "store_path": "/nix/store/slivafagc98frds16qzdlvmh60nwzy1d-kirigami-wrapped-6.22.0"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/p46yfp0jrhns1hrn66wkcy4rkdp2zp5x-kirigami-wrapped-6.19.0",
+              "path": "/nix/store/wiflgwva7v5gn51kpcjfq8xa5j9ck4yb-kirigami-wrapped-6.22.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/p46yfp0jrhns1hrn66wkcy4rkdp2zp5x-kirigami-wrapped-6.19.0"
+          "store_path": "/nix/store/wiflgwva7v5gn51kpcjfq8xa5j9ck4yb-kirigami-wrapped-6.22.0"
         }
       }
     },
-    "kdePackages.qqc2-desktop-style@6.19.0": {
-      "last_modified": "2025-11-15T07:28:48Z",
-      "resolved": "github:NixOS/nixpkgs/1d4c88323ac36805d09657d13a5273aea1b34f0c#kdePackages.qqc2-desktop-style",
+    "kdePackages.qqc2-desktop-style@6.22.0": {
+      "last_modified": "2026-02-11T21:01:36Z",
+      "resolved": "github:NixOS/nixpkgs/2343bbb58f99267223bc2aac4fc9ea301a155a16#kdePackages.qqc2-desktop-style",
       "source": "devbox-search",
-      "version": "6.19.0",
+      "version": "6.22.0",
       "systems": {
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/2mvv8cf58m5bqwfjgkyw1bnblsm17sz1-qqc2-desktop-style-6.19.0",
+              "path": "/nix/store/jdgj3kxhw9srns1iirmv5bvfh1nd2x9p-qqc2-desktop-style-6.22.0",
               "default": true
             },
             {
-              "name": "devtools",
-              "path": "/nix/store/zgf4dc56nlfnysk70hgdyn1f8rcasjgx-qqc2-desktop-style-6.19.0-devtools"
-            },
-            {
               "name": "debug",
-              "path": "/nix/store/dw62lwny08mymzwyqgbj43gx01xb76dy-qqc2-desktop-style-6.19.0-debug"
+              "path": "/nix/store/cxq93gvi3qicvl914hqpywsrpvg2rjwx-qqc2-desktop-style-6.22.0-debug"
             },
             {
               "name": "dev",
-              "path": "/nix/store/4yjfqs49a168m40mnxs5bkq5fafj4xdk-qqc2-desktop-style-6.19.0-dev"
+              "path": "/nix/store/2mlif4i8xzx85nlyv4zipv46mmfs007a-qqc2-desktop-style-6.22.0-dev"
+            },
+            {
+              "name": "devtools",
+              "path": "/nix/store/xymswskxxwdhhdi8pyw6zdpbf567rbs9-qqc2-desktop-style-6.22.0-devtools"
             }
           ],
-          "store_path": "/nix/store/2mvv8cf58m5bqwfjgkyw1bnblsm17sz1-qqc2-desktop-style-6.19.0"
+          "store_path": "/nix/store/jdgj3kxhw9srns1iirmv5bvfh1nd2x9p-qqc2-desktop-style-6.22.0"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/hb3d3rcgy58r2v90j7qbcbf3mf1dknx1-qqc2-desktop-style-6.19.0",
+              "path": "/nix/store/n5rmm7wkcmhliqzjycjycc9l8srqlg8c-qqc2-desktop-style-6.22.0",
               "default": true
             },
             {
+              "name": "debug",
+              "path": "/nix/store/rl6nafkfvqah8gqm3x3kxm1nf7xrrd1j-qqc2-desktop-style-6.22.0-debug"
+            },
+            {
               "name": "dev",
-              "path": "/nix/store/m1vavk80anl63i76sazdwv0gy3b5c79l-qqc2-desktop-style-6.19.0-dev"
+              "path": "/nix/store/170nr50ib9q20w4j98nzxdn56lzwhk0v-qqc2-desktop-style-6.22.0-dev"
             },
             {
               "name": "devtools",
-              "path": "/nix/store/k443lls5d71268wh75ap2gl1vlxbskw2-qqc2-desktop-style-6.19.0-devtools"
-            },
-            {
-              "name": "debug",
-              "path": "/nix/store/z9ccr9xhqk4f70mh32x9llhiwn5rib31-qqc2-desktop-style-6.19.0-debug"
+              "path": "/nix/store/9s9sap6jh4aqigfy45j8mcarxww8y9cz-qqc2-desktop-style-6.22.0-devtools"
             }
           ],
-          "store_path": "/nix/store/hb3d3rcgy58r2v90j7qbcbf3mf1dknx1-qqc2-desktop-style-6.19.0"
+          "store_path": "/nix/store/n5rmm7wkcmhliqzjycjycc9l8srqlg8c-qqc2-desktop-style-6.22.0"
         }
       }
     }
