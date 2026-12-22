@@ -32,6 +32,10 @@ Kirigami.ScrollablePage {
     property int totpPeriod: 30
     property bool isEditing: false
 
+    function hasText(value) {
+        return (value || "").trim() !== ""
+    }
+
     function formatTotpCode(code) {
         if (!code) {
             return ""
@@ -166,6 +170,7 @@ Kirigami.ScrollablePage {
             KirigamiLayouts.FormData.label: Tr.i18n("Username:")
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
+            visible: detailsPage.isEditing || detailsPage.hasText(detailsPage.entryUsername)
 
             Controls.TextField {
                 id: usernameField
@@ -191,6 +196,7 @@ Kirigami.ScrollablePage {
             KirigamiLayouts.FormData.label: Tr.i18n("Password:")
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
+            visible: detailsPage.isEditing || (detailsPage.entryPassword || "") !== ""
 
             Controls.TextField {
                 id: passwordFieldInDetails
@@ -287,6 +293,7 @@ Kirigami.ScrollablePage {
             KirigamiLayouts.FormData.label: Tr.i18n("URL:")
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
+            visible: detailsPage.isEditing || detailsPage.hasText(detailsPage.entryUrl)
 
             Controls.TextField {
                 id: urlField
@@ -320,6 +327,7 @@ Kirigami.ScrollablePage {
         KirigamiPrimitives.Separator {
             KirigamiLayouts.FormData.isSection: true
             KirigamiLayouts.FormData.label: Tr.i18n("Attachments")
+            visible: detailsPage.isEditing || detailsPage.entryAttachments.length > 0
         }
 
         Repeater {
@@ -358,7 +366,7 @@ Kirigami.ScrollablePage {
         Controls.Label {
             KirigamiLayouts.FormData.label: ""
             text: Tr.i18n("No attachments")
-            visible: detailsPage.entryAttachments.length === 0
+            visible: detailsPage.isEditing && detailsPage.entryAttachments.length === 0
             color: Kirigami.Theme.disabledTextColor
         }
 
@@ -375,6 +383,7 @@ Kirigami.ScrollablePage {
         KirigamiPrimitives.Separator {
             KirigamiLayouts.FormData.isSection: true
             KirigamiLayouts.FormData.label: Tr.i18n("Additional Info")
+            visible: detailsPage.isEditing || detailsPage.hasText(detailsPage.entryNotes)
         }
 
         Controls.TextArea {
@@ -383,6 +392,7 @@ Kirigami.ScrollablePage {
             text: entryNotes
             placeholderText: Tr.i18n("Enter notes here...")
             readOnly: !detailsPage.isEditing
+            visible: detailsPage.isEditing || detailsPage.hasText(detailsPage.entryNotes)
             Layout.fillWidth: true
             Layout.minimumHeight: Kirigami.Units.gridUnit * 10
         }
